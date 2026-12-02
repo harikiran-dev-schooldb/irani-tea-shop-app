@@ -2,6 +2,7 @@ import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { randomUUID, createHash } from "node:crypto";
 import { checkoutIntent, checkoutFingerprint } from "@/lib/pos-checkout";
+import { completeOnlineOrderQuery, assertOnlineOrderLink } from "@/lib/online-completion";
 
 import { getDb } from "@/db";
 import {
@@ -200,7 +201,8 @@ export async function POST(request: Request) {
         if(!intent)return null;
         const [record]=await db.select().from(checkoutRequests).where(eq(checkoutRequests.id,intent.requestId));
         if(!record)return null;
-        if(record.actorId!==authorization.userId||record.fingerprint!==fingerprint)return NextResponse.json({error:"Checkout ID is already in use. Do not create another sale."},{status:409});
+        if(online){const [linked]=await db.select({posOrderId:onlineOrders.posOrderId,status:onlineOrders.status}).from(onlineOrders).where(eq(onlineOrders.id,online.id));if(linked?.status!=="completed"||linked.posOrderId!==record.orderId)return NextResponse.json({error:"Checkout ID collision. Contact the owner."},{status:409});}
+        if((!online&&record.actorId!==authorization.userId)||record.fingerprint!==fingerprint)return NextResponse.json({error:"Checkout ID is already in use. Do not create another sale."},{status:409});
         return NextResponse.json({createdOrderId:record.orderId,checkoutReceipt:record.receipt},{headers:{"Cache-Control":"private, no-store"}});
       };
       const prior=await acknowledge();if(prior)return prior;
@@ -276,7 +278,7 @@ export async function POST(request: Request) {
       // together. Concurrent stock shortages fail the final checks and roll back.
       try { await db.batch([
         db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt,...(online?{status:"completed" as const}:{}) }),
-        ...(online?[db.update(onlineOrders).set({status:"completed",posOrderId:orderId,updatedAt:new Date()}).where(and(eq(onlineOrders.id,online.id),eq(onlineOrders.status,online.status),sql`${onlineOrders.posOrderId} is null`)),db.execute(sql`select 1/(case when exists(select 1 from online_orders where id=${online.id}::uuid and pos_order_id=${orderId}::uuid) then 1 else 0 end)`),db.insert(staffAudit).values({actorId:authorization.userId,action:"online-order-complete",targetId:online.id})]:[]),
+        ...(online?[db.execute(completeOnlineOrderQuery(online.id,online.status,orderId)),db.execute(assertOnlineOrderLink(online.id,orderId)),db.insert(staffAudit).values({actorId:authorization.userId,action:"online-order-complete",targetId:online.id})]:[]),
         ...(authorization.role==="cashier"?[db.insert(staffAudit).values({actorId:authorization.userId,action:"counter-order",targetId:orderId})]:[]),
         db.insert(transactions).values({
           type: "sale", category: online?"Online orders":"Orders", amount: total,

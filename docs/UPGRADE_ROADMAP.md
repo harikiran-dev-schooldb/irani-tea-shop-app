@@ -26,7 +26,7 @@
 
 ## Phase 5 — Recovery verification (2026-12-02)
 - Neon point-in-time history: 24 hours; daily snapshots configured with seven-day retention.
-- Pre-upgrade snapshot restored to an isolated branch; migrations 0005–0008 applied there and aggregate data preservation verified. Production not migrated. Two earlier production journal records are absent from this repository and must be reconciled before release. See docs/DATABASE_RECOVERY.md.
+- Pre-upgrade snapshot restored to an isolated branch; migrations 0005–0008 applied there and aggregate data preservation verified. Production not migrated. The two earlier production journal records have been recovered from the pilot branch and hash-matched against the restored copy; fresh-install CI and schema verification remain release gates. See docs/DATABASE_RECOVERY.md.
 
 ## Phase 6A — Integrated accounting (pending CI and migration 0009)
 - Owner-only consolidated monthly statement and exact paise cash closing, including capital, supplier payments, salary and advance payments. Historical POS-only closings remain separate. Salary-paid adjusted estimated result, CSV and stale-cash-preview check. See docs/ACCOUNTING_RELEASE.md.
