@@ -49,7 +49,7 @@ export default function PrivacyPolicyPage() {
           <h2>Information processed</h2>
           <p>The app may process the following information when staff enter it:</p>
           <ul>
-            <li>optional customer names;</li>
+            <li>optional customer names; for online orders, a verified mobile number, name and delivery address if delivery is requested;</li>
             <li>order items, quantities, totals, status, date, and time;</li>
             <li>payment method labels such as cash or online (not card or bank credentials);</li>
             <li>menu, inventory, expense, and daily-closing records; and</li>
@@ -69,7 +69,7 @@ export default function PrivacyPolicyPage() {
         <section style={sectionStyle}>
           <h2>Sharing and retention</h2>
           <p>
-            Information is not sold and is not shared for advertising. Infrastructure providers may
+            Information is not sold and is not shared for advertising. SMS verification uses Twilio only when online ordering is enabled; the provider processes the mobile number and verification request. Infrastructure providers may
             process it only as needed to host the application and database. Shop records are retained for business operations. Some financial records are protected against deletion to preserve accounting history; access and deletion requests can be made through the contact below.
           </p>
         </section>

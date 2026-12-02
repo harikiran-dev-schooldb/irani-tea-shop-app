@@ -55,6 +55,7 @@ import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
 import AccountingHub from "@/components/AccountingHub";
 import LoyaltyHub from "@/components/LoyaltyHub";
+import OnlineInbox from "@/components/OnlineInbox";
 import { canUseView } from "@/lib/shop-permissions";
 import { readPending, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
@@ -91,7 +92,8 @@ type View =
   | "staff"
   | "refunds"
   | "accounting"
-  | "loyalty";
+  | "loyalty"
+  | "online";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -119,6 +121,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "refunds", label: "Refunds", icon: ReceiptIndianRupee },
   { id: "accounting", label: "Integrated accounting", icon: WalletCards },
   { id: "loyalty", label: "Customer loyalty", icon: UserRound },
+  { id: "online", label: "Online orders", icon: ShoppingBag },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -807,6 +810,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
         {!loading && data.accessRole && view === "accounting" ? <AccountingHub/> : null}
         {!loading && data.accessRole && view === "loyalty" ? <LoyaltyHub owner={data.accessRole==="owner"}/> : null}
+        {!loading && data.accessRole && view === "online" ? <OnlineInbox/> : null}
         {!loading && data.accessRole && view === "orders" ? (
           <Orders
             orders={scopedOrders}

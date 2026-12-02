@@ -34,6 +34,9 @@
 ## Phase 6B — Customer loyalty (pending CI and migration 0010)
 - Voluntary random membership codes, optional nickname, protected receipt claim, refund-adjusted points, free standard Irani Tea redemption with atomic stock and recipe consumption, recent history, owner deactivation. Owner/manager only; no direct customer portal, QR scan, or cashier enrollment yet. See docs/LOYALTY_RELEASE.md.
 
+## Phase 7 — Customer QR ordering (pending CI and activation)
+- Recovered pilot customer storefront, SMS verification, private tracking, manager inbox and QR; paid orders use protected POS receipts and stock deduction. Original migration SQL recovered; journal order reconciled. See docs/ONLINE_ORDERING_RELEASE.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: historical payable snapshots, ledger corrections/reversals, expense matching, bank statement reconciliation, accrual payroll and break-even classification. Consolidated owner cash closing is implemented; existing duplicate expense entries require review.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.

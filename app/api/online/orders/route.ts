@@ -26,8 +26,10 @@ export async function POST(request: Request) {
     if (!parsed.success) return reply({ error: "Check your name, phone and order quantities." }, 400);
     const p = parsed.data, db = getDb();
     if (!validProof(p.phone,p.id,p.proof)) return reply({error:"Verify your mobile number before placing an order."},403);
-    const [existing] = await db.select({ id: onlineOrders.id, status: onlineOrders.status, total: onlineOrders.total }).from(onlineOrders).where(eq(onlineOrders.id,p.id));
-    if (existing) return reply(existing);
+    const [existing] = await db.select().from(onlineOrders).where(eq(onlineOrders.id,p.id));
+    const same=(row:typeof onlineOrders.$inferSelect)=>row.phone===p.phone&&row.customer===p.customer&&row.fulfillment===p.fulfillment&&row.address===(p.fulfillment==="delivery"?p.address:"")&&row.total===p.total&&row.lines.length===p.items.length&&p.items.every(item=>row.lines.some(line=>line.id===item.id&&line.quantity===item.quantity));
+    const ack=(row:typeof onlineOrders.$inferSelect)=>same(row)?reply({id:row.id,status:row.status,total:row.total}):reply({error:"This tracking code belongs to another checkout. Check the original order."},409);
+    if (existing) return ack(existing);
     if (p.fulfillment === "delivery" && (!deliveryEnabled() || p.address.length < 10)) return reply({ error: "Delivery is unavailable or address is incomplete." }, 400);
     const ids = p.items.map(i => i.id);
     if (new Set(ids).size !== ids.length) return reply({ error: "Duplicate item." }, 400);
@@ -44,7 +46,7 @@ export async function POST(request: Request) {
     if (subtotal + fee !== p.total || p.total > 10000) return reply({ error: "Price changed. Refresh the menu." }, 409);
     const [created] = await db.insert(onlineOrders).values({ id:p.id, customer:p.customer, phone:p.phone, address:p.fulfillment==="delivery"?p.address:"", fulfillment:p.fulfillment, lines:verified, subtotal, deliveryFee:fee, total:p.total }).onConflictDoNothing().returning({ id:onlineOrders.id,status:onlineOrders.status,total:onlineOrders.total });
     if (created) return reply(created,201);
-    const [retry] = await db.select({id:onlineOrders.id,status:onlineOrders.status,total:onlineOrders.total}).from(onlineOrders).where(eq(onlineOrders.id,p.id));
-    return retry ? reply(retry) : reply({error:"An active order already exists for this phone number. Contact the shop."},409);
+    const [retry] = await db.select().from(onlineOrders).where(eq(onlineOrders.id,p.id));
+    return retry ? ack(retry) : reply({error:"An active order already exists for this phone number. Contact the shop."},409);
   } catch { return reply({ error: "Could not submit the order. Retry using the same checkout." }, 503); }
 }

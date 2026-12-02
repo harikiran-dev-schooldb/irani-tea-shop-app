@@ -16,6 +16,7 @@ import {
   staffAudit,
   checkoutRequests,
   orderRefunds,
+  onlineOrders,
 } from "@/db/schema";
 import { starterMenu } from "@/lib/shop-data";
 import { authorizeShopRequest } from "@/lib/shop-auth";
@@ -122,7 +123,8 @@ export async function POST(request: Request) {
       const linked=kind.startsWith("transaction-")?(await db.select({orderId:transactions.orderId}).from(transactions).where(eq(transactions.id,targetId)))[0]?.orderId:targetId;
       if(linked){
         const [protectedOrder]=await db.select({id:checkoutRequests.id}).from(checkoutRequests).where(eq(checkoutRequests.orderId,linked)).limit(1);
-        if(protectedOrder)return NextResponse.json({error:"Confirmed POS receipts cannot be edited or deleted. Use the owner refund workflow."},{status:409});
+        const [onlineLinked]=await db.select({id:onlineOrders.id}).from(onlineOrders).where(eq(onlineOrders.posOrderId,linked)).limit(1);
+        if(protectedOrder||onlineLinked)return NextResponse.json({error:"Confirmed POS receipts cannot be edited or deleted. Use the owner refund workflow."},{status:409});
       }
     }
     if (kind === "menu") {
@@ -174,7 +176,23 @@ export async function POST(request: Request) {
         paymentMode: type === "sale" ? paymentMode(payload.paymentMode) : "cash",
         createdAt: transactionDate(payload.date, payload.time),
       });
-    } else if (kind === "order") {
+    } else if (kind === "order" || kind === "online-order-complete") {
+      let online: typeof onlineOrders.$inferSelect | undefined;
+      if(kind==="online-order-complete"){
+        if(authorization.role==="cashier")return NextResponse.json({error:"Manager access required."},{status:403});
+        const id=cleanText(payload.id);
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw new Error("Invalid online order.");
+        [online]=await db.select().from(onlineOrders).where(eq(onlineOrders.id,id));
+        if(!online)throw new Error("Online order not found.");
+        if(payload.paymentMode!=="cash"&&payload.paymentMode!=="online")throw new Error("Confirm payment received.");
+        if(online.status==="completed"&&online.posOrderId){
+          const [receipt]=await db.select().from(checkoutRequests).where(eq(checkoutRequests.orderId,online.posOrderId));
+          if(receipt&&receipt.receipt.paymentMode!==payload.paymentMode)return NextResponse.json({error:"Order already recorded with another payment mode."},{status:409});
+          return NextResponse.json({createdOrderId:online.posOrderId,...(receipt?{checkoutReceipt:receipt.receipt}:{})},{headers:{"Cache-Control":"private, no-store"}});
+        }
+        if(online.status!==(online.fulfillment==="delivery"?"out_for_delivery":"ready")||online.posOrderId)throw new Error("Order is not ready for payment.");
+        payload.requestId=online.id;payload.items=online.lines;payload.total=online.total;payload.itemCount=online.lines.reduce((sum,line)=>sum+line.quantity,0);
+      }
       const intent=payload.requestId===undefined?null:checkoutIntent(payload);
       const fingerprint=intent?createHash("sha256").update(checkoutFingerprint(intent)).digest("hex"):null;
       if(authorization.role==="cashier"&&!intent)return NextResponse.json({error:"Update the counter app before checkout."},{status:400});
@@ -186,7 +204,7 @@ export async function POST(request: Request) {
         return NextResponse.json({createdOrderId:record.orderId,checkoutReceipt:record.receipt},{headers:{"Cache-Control":"private, no-store"}});
       };
       const prior=await acknowledge();if(prior)return prior;
-      const customer = intent?"Walk-in":cleanText(payload.customer, "Walk-in") || "Walk-in";
+      const customer = online?"Online pickup / delivery":intent?"Walk-in":cleanText(payload.customer, "Walk-in") || "Walk-in";
       const paidBy = paymentMode(payload.paymentMode);
       const createdAt = intent||authorization.role==="cashier"?new Date():transactionDate(payload.date, payload.time) ?? new Date();
       const rawLines = intent?intent.items:Array.isArray(payload.items) ? payload.items : [];
@@ -224,7 +242,8 @@ export async function POST(request: Request) {
       const itemCount = positiveNumber(payload.itemCount, "Item count");
       if (verifiedLines.length) {
         const actualCount = verifiedLines.reduce((sum, line) => sum + line.quantity, 0);
-        const actualTotal = verifiedLines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
+        const actualTotal = verifiedLines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)+(online?.deliveryFee??0);
+        if(online&&verifiedLines.some(line=>online!.lines.find(item=>item.id===line.menuItemId)?.unitPrice!==line.unitPrice))throw new Error("Menu price changed. Resolve with customer before completion.");
         if (itemCount !== actualCount || total !== actualTotal) {
           throw new Error("The menu price or item quantity changed. Refresh your order and try again.");
         }
@@ -256,10 +275,11 @@ export async function POST(request: Request) {
       // Neon HTTP batch is atomic: order, payment, items, and inventory succeed
       // together. Concurrent stock shortages fail the final checks and roll back.
       try { await db.batch([
-        db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt }),
+        db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt,...(online?{status:"completed" as const}:{}) }),
+        ...(online?[db.update(onlineOrders).set({status:"completed",posOrderId:orderId,updatedAt:new Date()}).where(and(eq(onlineOrders.id,online.id),eq(onlineOrders.status,online.status),sql`${onlineOrders.posOrderId} is null`)),db.execute(sql`select 1/(case when exists(select 1 from online_orders where id=${online.id}::uuid and pos_order_id=${orderId}::uuid) then 1 else 0 end)`),db.insert(staffAudit).values({actorId:authorization.userId,action:"online-order-complete",targetId:online.id})]:[]),
         ...(authorization.role==="cashier"?[db.insert(staffAudit).values({actorId:authorization.userId,action:"counter-order",targetId:orderId})]:[]),
         db.insert(transactions).values({
-          type: "sale", category: "Orders", amount: total,
+          type: "sale", category: online?"Online orders":"Orders", amount: total,
           note: sql`'Order #' || (select ${orders.orderNo} from ${orders} where ${orders.id} = ${orderId})`,
           paymentMode: paidBy, orderId, createdAt,
         }),
@@ -301,7 +321,7 @@ export async function POST(request: Request) {
         ),
         ...(intent?[db.insert(checkoutRequests).values({
           id:intent.requestId,actorId:authorization.userId,fingerprint:fingerprint!,orderId,
-          receipt:sql`jsonb_build_object('orderNo',(select order_no from orders where id=${orderId}::uuid),'createdAt',${createdAt.toISOString()}::text,'paymentMode',${paidBy}::text,'total',${total}::integer,'items',${JSON.stringify(verifiedLines.map(line=>({name:line.name,quantity:line.quantity,price:line.unitPrice})))}::jsonb)`,
+          receipt:sql`jsonb_build_object('orderNo',(select order_no from orders where id=${orderId}::uuid),'createdAt',${createdAt.toISOString()}::text,'paymentMode',${paidBy}::text,'total',${total}::integer,'items',${JSON.stringify([...verifiedLines.map(line=>({name:line.name,quantity:line.quantity,price:line.unitPrice})),...(online&&online.deliveryFee>0?[{name:"Delivery fee",quantity:1,price:online.deliveryFee}]:[])])}::jsonb)`,
         })]:[]),
       ]); } catch(error) {
         // The unique request record is part of the same atomic batch. Any
