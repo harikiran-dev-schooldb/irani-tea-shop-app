@@ -1,7 +1,7 @@
 # Finance release checklist (migration 0005)
 
 1. Verify the Neon project/database and current migration journal. Back up or branch the production database before applying migrations. Test `npm run db:migrate` on a non-production branch first.
-2. Run the finance unit tests and test real Postgres concurrent payments (partial, duplicate, overpayment, insufficient balance) before enabling the production feature.
+2. Require successful finance unit tests and the PostgreSQL 16 CI migration/concurrency integration test (partial, duplicate, overpayment, date validation) before enabling the production feature.
 3. Configure server-only `SHOP_OWNER_USER_IDS` (comma-separated Clerk user IDs) or `SHOP_OWNER_EMAILS` (comma-separated verified emails). An owner must already pass existing shop authorization. SchoolDB admin role alone and Sites ingress do not grant owner finance access. Local-development bypass is unchanged.
 4. Apply migration 0005 to the correct production database after approval; deploy the validated code. Verify that owner GET/POST succeeds and an authorized non-owner receives 403. Test on a disposable invoice, not actual financial records.
 5. Register existing ingredient purchases only if genuinely unpaid. Registering a purchase does not increase inventory or create an operating expense. Record any actual partial payment separately. The picker shows the latest 200 unregistered purchases.

@@ -5,11 +5,12 @@ import { capitalMovements, supplierInvoices, supplierPayments, ingredientPurchas
 import { authorizeShopRequest } from "@/lib/shop-auth";
 import { businessDateKey, monthBounds, monthKey } from "@/lib/monthly-report";
 import { parsePaise,validDate } from "@/lib/finance";
+import { supplierPaymentQuery } from "@/lib/supplier-payment-query";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store"};
 const failure=(error:string,status=400)=>NextResponse.json({error},{status,headers});
-const uuid=(value:unknown)=>{if(typeof value!=="string"||!/^\p{ASCII}+$/u.test(value)||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))throw new Error("Invalid record identifier.");return value;};
+const uuid=(value:unknown)=>{if(typeof value!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))throw new Error("Invalid record identifier.");return value;};
 const text=(value:unknown,max=240)=>typeof value==="string"?value.trim().slice(0,max):"";
 const mode=(value:unknown)=>{if(value!=="cash"&&value!=="online")throw new Error("Choose cash or online.");return value;};
 const date=(value:unknown)=>{const d=validDate(value);if(d>businessDateKey(new Date()))throw new Error("Payment or capital date cannot be in the future.");return d;};
@@ -39,8 +40,8 @@ export async function POST(request:Request){
  const identity=await owner(request);if(identity instanceof NextResponse)return identity;
  let payload:Record<string,unknown>;
  try{const raw:unknown=await request.json();if(!raw||typeof raw!=="object"||Array.isArray(raw))return failure("Invalid finance entry.");payload=raw as Record<string,unknown>;}catch{return failure("Invalid finance entry.");}
- const db=getDb();
  try{
+   const db=getDb();
    const kind=payload.kind;
    if(kind==="capital"){
      const id=uuid(payload.id),amountPaise=parsePaise(payload.amount),paymentMode=mode(payload.paymentMode),businessDate=date(payload.businessDate),note=text(payload.note);
@@ -71,16 +72,7 @@ export async function POST(request:Request){
      // insert either both commit or both roll back. Concurrent retries with
      // the same UUID cannot increase paid_paise twice.
      try{
-       await db.execute(sql`
-         WITH updated AS (
-           UPDATE supplier_invoices SET paid_paise=paid_paise+${amountPaise}
-           WHERE id=${invoiceId}::uuid AND invoice_date<=${businessDate}::date
-           AND amount_paise-paid_paise>=${amountPaise}
-           RETURNING id
-         )
-         INSERT INTO supplier_payments (id,invoice_id,amount_paise,payment_mode,business_date,note,recorded_by)
-         SELECT ${id}::uuid,id,${amountPaise},${paymentMode},${businessDate}::date,${note},${identity.userId} FROM updated
-       `);
+       await db.execute(supplierPaymentQuery({id,invoiceId,amountPaise,paymentMode,businessDate,note,recordedBy:identity.userId}));
      }catch(error){
        const [retry]=await db.select().from(supplierPayments).where(eq(supplierPayments.id,id));
        if(!retry||!same(retry))throw error;
