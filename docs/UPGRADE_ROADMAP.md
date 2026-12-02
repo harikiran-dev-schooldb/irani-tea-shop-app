@@ -6,8 +6,13 @@
 - Hourly and product analytics, supplier purchase history and 28-day ingredient consumption forecast.
 - Existing inventory/recipe/COGS system retained. No migrations or changes to checkout.
 
+## Phase 2A (this change, pending migration and CI)
+- Explicit owner-only capital and supplier ledger, separate from operating reports. One payable per existing purchase, partial payments with atomic balance update, retry IDs, due and overdue amounts.
+- Migration 0005 must be applied to a verified database before finance is enabled. Configure SHOP_OWNER_USER_IDS or SHOP_OWNER_EMAILS for existing authorized accounts. Never expose Clerk secrets.
+- Cash movements are not automatically included in existing cash closing totals; historical month-end balances, accounting reconciliation, and reversal workflows remain pending. Purchases must be explicitly registered as unpaid; no inferred debt.
+
 ## Next implementation phases (not shipped)
-1. Finance: owner capital/drawings ledger, supplier invoices and payments, accounting reconciliation and break-even classification. Separate non-revenue and non-expense cash transfers from operating results. Add migrations and integration tests; reconcile inventory purchase expenses to avoid double counting.
+1. Finance: integrate approved cash movements into daily cash closing with explicit reconciliation, historical balance reporting, correction/reversal entries and break-even classification. Reconcile inventory purchase expenses to avoid double counting.
 2. Staff: authenticated shop-specific roles, owner-only management, clock-in/out, shifts, payroll, append-only audit records. Authorize server endpoints first, then UI. Test all roles and Android compatibility.
 3. Counter: durable idempotency keys before offline checkout; transactional stock/receipt writes; refund/void reversals and audit trail. No automatic replay of ambiguous failed requests without idempotency. Test real printer hardware; use print/share receipts until hardware support verified.
 4. Android: parity for reporting, staff and finance after APIs stabilize; native UI tests and release signing. No claim that Android already supports new web features.

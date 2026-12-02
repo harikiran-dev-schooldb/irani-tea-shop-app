@@ -50,6 +50,7 @@ import MonthlyReport, { MonthPicker } from "@/components/MonthlyReport";
 import { businessDateKey, monthKey, monthLabel, monthlySummary } from "@/lib/monthly-report";
 import MonthReportGate from "@/components/MonthReportGate";
 import AnalyticsHub from "@/components/AnalyticsHub";
+import FinanceHub from "@/components/FinanceHub";
 import type {
   DailyClosing,
   MenuItem,
@@ -79,7 +80,8 @@ type View =
   | "inventory"
   | "profit"
   | "monthly"
-  | "analytics";
+  | "analytics"
+  | "finance";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -102,6 +104,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "cashflow", label: "Sales report", icon: WalletCards },
   { id: "monthly", label: "Monthly report", icon: CalendarDays },
   { id: "analytics", label: "Business analytics", icon: BarChart3 },
+  { id: "finance", label: "Owner finance", icon: WalletCards },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -776,6 +779,7 @@ function ShopManager() {
           </MonthReportGate>
         ) : null}
         {!loading && view === "analytics" ? <AnalyticsHub/> : null}
+        {!loading && view === "finance" ? <FinanceHub/> : null}
         {!loading && view === "orders" ? (
           <Orders
             orders={scopedOrders}

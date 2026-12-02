@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 type ShopIdentity = {
   source: "clerk" | "local" | "sites";
   userId: string;
+  isOwner?: boolean;
 };
 
 function allowedEmails() {
@@ -49,7 +50,7 @@ export async function authorizeShopRequest(
     (requestHost === "localhost" || requestHost === "127.0.0.1") &&
     !request.headers.has("authorization")
   ) {
-    return { source: "local", userId: "local-development" };
+    return { source: "local", userId: "local-development", isOwner: true };
   }
 
   const secretKey = process.env.CLERK_SECRET_KEY?.trim();
@@ -86,7 +87,11 @@ export async function authorizeShopRequest(
         { status: 403 },
       );
     }
-    return { source: "clerk", userId };
+    // Financial ownership is explicit, not inferred from SchoolDB admin roles.
+    const ownerIds = new Set((process.env.SHOP_OWNER_USER_IDS ?? "").split(",").map(value=>value.trim()).filter(Boolean));
+    const ownerEmails = new Set((process.env.SHOP_OWNER_EMAILS ?? "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean));
+    const isOwner = ownerIds.has(userId) || user.emailAddresses.some(entry=>entry.verification?.status==="verified" && ownerEmails.has(entry.emailAddress.toLowerCase()));
+    return { source: "clerk", userId, isOwner };
   } catch (error) {
     console.error("Could not authenticate shop request", error);
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });

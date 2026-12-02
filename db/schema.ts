@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -180,3 +181,56 @@ export const ingredientMovements = pgTable(
     index("ingredient_movements_created_at_idx").on(table.createdAt),
   ],
 );
+
+/** Owner capital movements are not operating sales or expenses. */
+export const capitalMovements = pgTable("capital_movements", {
+  id: uuid("id").primaryKey(),
+  kind: text("kind").notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  paymentMode: text("payment_mode").notNull(),
+  businessDate: date("business_date").notNull(),
+  note: text("note").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at", {withTimezone:true}).notNull().defaultNow(),
+}, t=>[
+  index("capital_movements_date_idx").on(t.businessDate),
+  check("capital_kind_valid",sql`${t.kind} in ('investment','withdrawal')`),
+  check("capital_amount_positive",sql`${t.amountPaise} > 0`),
+  check("capital_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+]);
+
+/** One payable per explicitly registered ingredient purchase; no inferred debt. */
+export const supplierInvoices = pgTable("supplier_invoices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  purchaseId: uuid("purchase_id").notNull().references(()=>ingredientPurchases.id,{onDelete:"restrict"}),
+  supplier: text("supplier").notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  paidPaise: integer("paid_paise").notNull().default(0),
+  invoiceDate: date("invoice_date").notNull(),
+  dueDate: date("due_date"),
+  reference: text("reference").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  uniqueIndex("supplier_invoices_purchase_unique").on(t.purchaseId),
+  index("supplier_invoices_due_idx").on(t.dueDate),
+  check("supplier_invoice_amount_positive",sql`${t.amountPaise} > 0`),
+  check("supplier_invoice_paid_range",sql`${t.paidPaise} >= 0 and ${t.paidPaise} <= ${t.amountPaise}`),
+  check("supplier_invoice_due_valid",sql`${t.dueDate} is null or ${t.dueDate} >= ${t.invoiceDate}`),
+]);
+
+export const supplierPayments = pgTable("supplier_payments", {
+  id: uuid("id").primaryKey(),
+  invoiceId: uuid("invoice_id").notNull().references(()=>supplierInvoices.id,{onDelete:"restrict"}),
+  amountPaise: integer("amount_paise").notNull(),
+  paymentMode: text("payment_mode").notNull(),
+  businessDate: date("business_date").notNull(),
+  note: text("note").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  index("supplier_payments_invoice_idx").on(t.invoiceId),
+  index("supplier_payments_date_idx").on(t.businessDate),
+  check("supplier_payment_amount_positive",sql`${t.amountPaise} > 0`),
+  check("supplier_payment_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+]);
