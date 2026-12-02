@@ -10,6 +10,8 @@ import com.iraniteashop.mobile.model.CartLine
 import com.iraniteashop.mobile.model.MenuItem
 import com.iraniteashop.mobile.model.Order
 import com.iraniteashop.mobile.model.ShopData
+import com.iraniteashop.mobile.model.NativeReceipt
+import com.iraniteashop.mobile.model.PendingOrder
 import kotlinx.coroutines.launch
 
 data class ShopUiState(
@@ -19,6 +21,8 @@ data class ShopUiState(
     val fromCache: Boolean = false,
     val message: String? = null,
     val cart: List<CartLine> = emptyList(),
+    val pending: PendingOrder? = null,
+    val receipt: NativeReceipt? = null,
 )
 
 class ShopViewModel(application: Application) : AndroidViewModel(application) {
@@ -31,6 +35,7 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refresh() {
+        if (_state.value.saving) return
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, message = null)
             runCatching { repository.load() }
@@ -38,13 +43,15 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
                     _state.value = _state.value.copy(
                         data = result.data,
                         loading = false,
-                        fromCache = result.fromCache,
+                        fromCache = false,
+                        pending = result.data.actorId?.let { actor -> runCatching { repository.pending(actor) }.getOrElse { null } },
                         message = if (result.fromCache) "Offline: showing the latest saved data" else null,
                     )
                 }
                 .onFailure { error ->
                     _state.value = _state.value.copy(
                         loading = false,
+                        data = ShopData(), cart = emptyList(), pending = null, receipt = null,
                         message = error.userMessage("Could not connect to the shop server"),
                     )
                 }
@@ -52,7 +59,7 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addToCart(item: MenuItem) {
-        if (!item.isAvailable || item.stockQty <= 0) return
+        if (_state.value.saving || _state.value.pending != null || _state.value.data.accessRole == null || !item.isAvailable || item.stockQty <= 0) return
         val current = _state.value.cart
         val existing = current.firstOrNull { it.item.id == item.id }
         val updated = if (existing == null) {
@@ -67,6 +74,7 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun changeQuantity(itemId: String, delta: Int) {
+        if (_state.value.saving || _state.value.pending != null) return
         val updated = _state.value.cart.mapNotNull { line ->
             if (line.item.id != itemId) line
             else (line.quantity + delta)
@@ -77,15 +85,24 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(cart = updated)
     }
 
-    fun placeOrder(customer: String, paymentMode: String, onComplete: () -> Unit) {
-        val lines = _state.value.cart
-        if (lines.isEmpty()) return
-        mutate("Order saved", onComplete) {
-            repository.createOrder(customer, paymentMode, lines).also {
-                _state.value = _state.value.copy(cart = emptyList())
-            }
+    fun placeOrder(paymentMode: String, onComplete: () -> Unit) {
+        val current = _state.value
+        val actor = current.data.actorId ?: return
+        if (current.saving || current.loading || current.data.accessRole == null || (current.cart.isEmpty() && current.pending == null)) return
+        _state.value = current.copy(saving = true,message = null)
+        viewModelScope.launch {
+            runCatching { repository.checkout(actor,paymentMode,current.cart) }
+                .onSuccess { receipt ->
+                    _state.value = _state.value.copy(saving=false,cart=emptyList(),pending=null,receipt=receipt,message="Confirmed receipt #${receipt.orderNo}")
+                    onComplete()
+                    refresh()
+                }
+                .onFailure { error ->
+                    _state.value = _state.value.copy(saving=false,pending=runCatching { repository.pending(actor) }.getOrNull(),message=error.userMessage("Checkout unconfirmed. Retry the same order, never collect payment again."))
+                }
         }
     }
+    fun dismissReceipt() { _state.value = _state.value.copy(receipt=null) }
 
     fun addExpense(
         category: String,
@@ -191,13 +208,13 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: () -> Unit = {},
         operation: suspend () -> ShopData,
     ) {
-        if (_state.value.saving) return
+        if (_state.value.saving || _state.value.loading || _state.value.data.accessRole !in setOf("owner","manager")) return
         viewModelScope.launch {
             _state.value = _state.value.copy(saving = true, message = null)
             runCatching { operation() }
                 .onSuccess { data ->
                     _state.value = _state.value.copy(
-                        data = data,
+                        data = if(data.accessRole != null && data.actorId == _state.value.data.actorId) data else ShopData(),
                         saving = false,
                         fromCache = false,
                         message = successMessage,
@@ -207,6 +224,7 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
                 .onFailure { error ->
                     _state.value = _state.value.copy(
                         saving = false,
+                        data = if(error is com.iraniteashop.mobile.network.ShopApiException && error.statusCode in listOf(401,403)) ShopData() else _state.value.data,
                         message = error.userMessage("Could not save changes"),
                     )
                 }

@@ -78,6 +78,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.iraniteashop.mobile.model.PendingOrder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -120,6 +121,7 @@ private enum class Section(val label: String, val icon: ImageVector) {
     Orders("Orders", Icons.Outlined.ShoppingBag),
     Menu("Menu", Icons.Outlined.Inventory2),
     Reports("Reports", Icons.Outlined.Assessment),
+    Business("Business", Icons.Default.Payments),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,7 +131,13 @@ fun IraniTeaApp(
     onSignOut: () -> Unit = {},
 ) {
     val state by viewModel.state
-    var section by remember { mutableStateOf(Section.Dashboard) }
+    var requestedSection by remember { mutableStateOf(Section.Dashboard) }
+    val allowedSections = when(state.data.accessRole) {
+        "cashier" -> listOf(Section.Counter)
+        "owner","manager" -> Section.entries.toList()
+        else -> emptyList()
+    }
+    val section = if(requestedSection in allowedSections) requestedSection else allowedSections.firstOrNull() ?: Section.Dashboard
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -170,13 +178,13 @@ fun IraniTeaApp(
                     TopActionButton(
                         icon = Icons.Default.Refresh,
                         description = "Refresh",
-                        enabled = !state.loading,
+                        enabled = !state.loading && !state.saving,
                         onClick = viewModel::refresh,
                     )
                     TopActionButton(
                         icon = Icons.AutoMirrored.Filled.Logout,
                         description = "Sign out",
-                        enabled = !state.saving,
+                        enabled = !state.saving && state.pending == null,
                         onClick = onSignOut,
                     )
                     Spacer(Modifier.width(8.dp))
@@ -187,7 +195,7 @@ fun IraniTeaApp(
             )
         },
         bottomBar = {
-            IraniTeaNavigationDock(section) { section = it }
+            if(allowedSections.isNotEmpty()) IraniTeaNavigationDock(section, allowedSections) { requestedSection = it }
         },
     ) { padding ->
         Box(
@@ -220,15 +228,18 @@ fun IraniTeaApp(
                 }
             }
 
-                if (state.loading && state.data.menu.isEmpty()) {
+                if (state.loading) {
                     LoadingSkeleton(section)
+                } else if(state.data.accessRole == null) {
+                    Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("Online authorization required."); Button(onClick=viewModel::refresh){Text("Reconnect")} }
                 } else {
                     when (section) {
-                    Section.Dashboard -> DashboardScreen(state.data, state.fromCache)
+                    Section.Dashboard -> NativeBusinessScreen(state.data.accessRole ?: "", dashboard = true)
                     Section.Counter -> CounterScreen(
                         data = state.data,
                         cart = state.cart,
                         saving = state.saving,
+                        pending = state.pending,
                         onAdd = viewModel::addToCart,
                         onQuantity = viewModel::changeQuantity,
                         onPlaceOrder = viewModel::placeOrder,
@@ -241,6 +252,7 @@ fun IraniTeaApp(
                         onDelete = viewModel::deleteOrder,
                     )
                     Section.Menu -> MenuScreen(state.data.menu, state.saving, viewModel::toggleMenuItem)
+                    Section.Business -> NativeBusinessScreen(state.data.accessRole ?: "")
                     Section.Reports -> ReportsScreen(
                         data = state.data,
                         saving = state.saving,
@@ -255,6 +267,7 @@ fun IraniTeaApp(
             }
         }
     }
+    if(state.data.accessRole != null) state.receipt?.let { NativeReceiptDialog(it,viewModel::dismissReceipt) }
 }
 
 @Composable
@@ -345,7 +358,7 @@ private fun SkeletonBar(width: androidx.compose.ui.unit.Dp, height: androidx.com
 }
 
 @Composable
-private fun IraniTeaNavigationDock(selected: Section, onSelect: (Section) -> Unit) {
+private fun IraniTeaNavigationDock(selected: Section, sections: List<Section>, onSelect: (Section) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(30.dp)
     Box(
@@ -383,7 +396,7 @@ private fun IraniTeaNavigationDock(selected: Section, onSelect: (Section) -> Uni
                     )
                     .padding(5.dp),
             ) {
-                Section.entries.forEach { item ->
+                sections.forEach { item ->
                     val active = selected == item
                     val interactionSource = remember(item) { MutableInteractionSource() }
                     val pressed by interactionSource.collectIsPressedAsState()
@@ -445,7 +458,7 @@ private fun DashboardScreen(data: ShopData, fromCache: Boolean) {
         .filter { it.type == "sale" && it.paymentMode != "online" }
         .sumOf { it.amount }
     val expenses = todayTransactions.filter { it.type == "expense" }.sumOf { it.amount }
-    val activeOrders = data.orders.count { it.status != "completed" }
+    val activeOrders = data.orders.count { it.status != "completed" && !it.refunded }
     val lowStock = data.menu.count { it.stockQty <= it.lowStockThreshold }
 
     LazyColumn(
@@ -499,7 +512,8 @@ private fun CounterScreen(
     saving: Boolean,
     onAdd: (MenuItem) -> Unit,
     onQuantity: (String, Int) -> Unit,
-    onPlaceOrder: (String, String, () -> Unit) -> Unit,
+    pending: PendingOrder?,
+    onPlaceOrder: (String, () -> Unit) -> Unit,
 ) {
     var checkoutOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -525,6 +539,7 @@ private fun CounterScreen(
                     eyebrow = "NEW ORDER",
                 )
             }
+            if(pending != null) item { Card { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){ Text("Pending checkout · "+money(pending.total),fontWeight=FontWeight.Bold);Text("Do not collect payment again. Retry the original request after reconnecting.");Button(enabled=!saving,onClick={onPlaceOrder(pending.paymentMode) { checkoutOpen=false }}){Text("Retry pending checkout")} } } }
             item {
                 MenuFilters(
                     menu = data.menu,
@@ -539,11 +554,11 @@ private fun CounterScreen(
             }
             items(filteredMenu, key = { it.id }) { item ->
                 val quantity = cart.firstOrNull { it.item.id == item.id }?.quantity ?: 0
-                MenuOrderCard(item, quantity, onAdd, onQuantity)
+                MenuOrderCard(item, quantity, onAdd, onQuantity, locked = pending != null || saving)
             }
         }
 
-        if (cart.isNotEmpty()) {
+        if (cart.isNotEmpty() && pending == null) {
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -590,13 +605,13 @@ private fun CounterScreen(
         }
     }
 
-    if (checkoutOpen) {
+    if (checkoutOpen && pending == null) {
         CheckoutDialog(
             total = total,
             saving = saving,
             onDismiss = { if (!saving) checkoutOpen = false },
-            onConfirm = { customer, payment ->
-                onPlaceOrder(customer, payment) { checkoutOpen = false }
+            onConfirm = { payment ->
+                onPlaceOrder(payment) { checkoutOpen = false }
             },
         )
     }
@@ -608,8 +623,9 @@ private fun MenuOrderCard(
     quantity: Int,
     onAdd: (MenuItem) -> Unit,
     onQuantity: (String, Int) -> Unit,
+    locked: Boolean = false,
 ) {
-    val enabled = item.isAvailable && item.stockQty > 0
+    val enabled = !locked && item.isAvailable && item.stockQty > 0
     val haptics = LocalHapticFeedback.current
     val addInteraction = remember { MutableInteractionSource() }
     val addPressed by addInteraction.collectIsPressedAsState()
@@ -692,7 +708,7 @@ private fun MenuOrderCard(
                         modifier = Modifier.padding(horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                    IconButton(onClick = {
+                    IconButton(enabled = !locked, onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onQuantity(item.id, -1)
                     }) {
@@ -704,7 +720,7 @@ private fun MenuOrderCard(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onQuantity(item.id, 1)
                         },
-                        enabled = quantity < item.stockQty,
+                        enabled = !locked && quantity < item.stockQty,
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Add one", modifier = Modifier.size(19.dp))
                     }
@@ -720,9 +736,8 @@ private fun CheckoutDialog(
     total: Int,
     saving: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (String, String) -> Unit,
+    onConfirm: (String) -> Unit,
 ) {
-    var customer by remember { mutableStateOf("") }
     var payment by remember { mutableStateOf("cash") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -730,12 +745,7 @@ private fun CheckoutDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Total ${money(total)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                OutlinedTextField(
-                    value = customer,
-                    onValueChange = { customer = it },
-                    label = { Text("Customer (optional)") },
-                    singleLine = true,
-                )
+                Text("Confirm the payment was received before saving. UPI verification remains manual.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("cash" to "Cash", "online" to "Online").forEach { (value, label) ->
                         if (payment == value) Button(onClick = { payment = value }) { Text(label) }
@@ -745,7 +755,7 @@ private fun CheckoutDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(customer, payment) }, enabled = !saving) {
+            Button(onClick = { onConfirm(payment) }, enabled = !saving) {
                 if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Text("Save order")
             }
@@ -773,12 +783,12 @@ private fun OrdersScreen(
             ScreenIntro(
                 title = "Orders",
                 subtitle = "Move each order through the kitchen",
-                eyebrow = "${data.orders.count { it.status != "completed" }} ACTIVE",
+                eyebrow = "${data.orders.count { it.status != "completed" && !it.refunded }} ACTIVE",
             )
         }
         if (data.orders.isEmpty()) item { EmptyCard("No orders recorded yet.") }
         items(data.orders, key = { it.id }) { order ->
-            val next = when (order.status) {
+            val next = if(order.refunded) null else when (order.status) {
                 "preparing" -> "ready"
                 "ready" -> "completed"
                 else -> null
@@ -787,8 +797,8 @@ private fun OrdersScreen(
                 order = order,
                 onAdvance = next?.let { status -> { onStatus(order.id, status) } },
                 saving = saving,
-                onEdit = { editingOrder = order },
-                onDelete = { deletingOrder = order },
+                onEdit = if(order.protectedReceipt || order.refunded) null else {{ editingOrder = order }},
+                onDelete = if(order.protectedReceipt || order.refunded) null else {{ deletingOrder = order }},
             )
         }
     }
@@ -859,7 +869,7 @@ private fun OrderCard(
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                StatusPill(order.status)
+                StatusPill(if(order.refunded) "refunded" else order.status)
                 Spacer(Modifier.weight(1f))
                 Text("${order.itemCount} items", style = MaterialTheme.typography.bodySmall)
                 onAdvance?.let {
@@ -1220,7 +1230,7 @@ private fun TransactionRow(transaction: Transaction, onEdit: (Transaction) -> Un
                 )
             }
             Text(
-                (if (transaction.type == "expense") "−" else "+") + money(transaction.amount),
+                (if (transaction.type == "expense" || transaction.amount < 0) "−" else "+") + money(kotlin.math.abs(transaction.amount)),
                 color = if (transaction.type == "expense") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.ExtraBold,
             )

@@ -6,12 +6,12 @@ import com.clerk.api.network.serialization.onFailure
 import com.clerk.api.network.serialization.onSuccess
 
 import com.iraniteashop.mobile.BuildConfig
-import com.iraniteashop.mobile.model.CartLine
+import com.iraniteashop.mobile.model.NativeReceipt
+import com.iraniteashop.mobile.model.ReceiptLine
 import com.iraniteashop.mobile.model.Transaction
 import com.iraniteashop.mobile.model.ShopData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -32,29 +32,18 @@ class ShopApiClient(
         request("GET", null).let { ShopJson.parse(it) to it }
     }
 
-    suspend fun createOrder(
-        customer: String,
-        paymentMode: String,
-        lines: List<CartLine>,
-    ): Pair<ShopData, String> {
-        val payload = JSONObject()
-            .put("kind", "order")
-            .put("customer", customer.ifBlank { "Walk-in" })
-            .put("paymentMode", paymentMode)
-            .put("itemCount", lines.sumOf { it.quantity })
-            .put("total", lines.sumOf { it.total })
-            .put("items", JSONArray().apply {
-                lines.forEach { line ->
-                    put(
-                        JSONObject()
-                            .put("id", line.item.id)
-                            .put("name", line.item.name)
-                            .put("quantity", line.quantity)
-                            .put("price", line.item.price),
-                    )
-                }
-            })
-        return post(payload)
+    suspend fun checkout(payload: String): NativeReceipt = withContext(Dispatchers.IO) {
+        val root = JSONObject(request("POST", payload))
+        val receipt = root.optJSONObject("checkoutReceipt")
+            ?: throw IllegalStateException("No confirmed receipt. Retry the same pending checkout; do not collect again.")
+        val lines = receipt.getJSONArray("items")
+        NativeReceipt(receipt.getInt("orderNo"),receipt.getString("createdAt"),receipt.getString("paymentMode"),receipt.getInt("total"),
+            (0 until lines.length()).map { i -> lines.getJSONObject(i).let { ReceiptLine(it.getString("name"),it.getInt("quantity"),it.getInt("price")) } })
+    }
+
+    suspend fun report(path: String): JSONObject = withContext(Dispatchers.IO) {
+        require(path.matches(Regex("api/shop/(month|analytics|finance|staff|refunds)\\?(month=[0-9]{4}-[0-9]{2}|year=[0-9]{4})")))
+        JSONObject(request("GET",null,path))
     }
 
     suspend fun addExpense(
@@ -175,10 +164,12 @@ class ShopApiClient(
         request("POST", payload.toString()).let { ShopJson.parse(it) to it }
     }
 
-    private suspend fun request(method: String, body: String?): String {
+    private suspend fun request(method: String, body: String?, path: String = "api/shop"): String {
         val token = sessionToken()
-        val connection = (URL(baseUrl + "api/shop").openConnection() as HttpURLConnection).apply {
+        val connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
+            instanceFollowRedirects = false
+            useCaches = false
             connectTimeout = 15_000
             readTimeout = 20_000
             setRequestProperty("Accept", "application/json")

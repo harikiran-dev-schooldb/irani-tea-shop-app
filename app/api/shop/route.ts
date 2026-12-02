@@ -99,7 +99,7 @@ export async function GET(request: Request) {
   const authorization = await authorizeShopRequest(request);
   if (authorization instanceof NextResponse) return authorization;
   try {
-    return NextResponse.json(await readShop(authorization.role),{headers:{"Cache-Control":"private, no-store"}});
+    return NextResponse.json({...await readShop(authorization.role),actorId:authorization.userId},{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     console.error("Could not load shop data", error);
     return NextResponse.json({ error: "The shop database is unavailable." }, { status: 503 });
@@ -112,6 +112,7 @@ export async function POST(request: Request) {
   try {
     const payload = await request.json() as Record<string, unknown>;
     const kind = cleanText(payload.kind);
+    if(payload.expectedActorId!==undefined&&payload.expectedActorId!==authorization.userId)return NextResponse.json({error:"Checkout belongs to another account. Sign in with the original account."},{status:403});
     if(!canUseShopAction(authorization.role,kind))return NextResponse.json({error:"Cashier access is limited to POS checkout."},{status:403});
     const db = getDb();
     let createdOrderId: string | undefined;
@@ -435,7 +436,7 @@ export async function POST(request: Request) {
       throw new Error("Unknown shop action.");
     }
 
-    return NextResponse.json({ ...(await readShop(authorization.role,createdOrderId)), createdOrderId },{headers:{"Cache-Control":"private, no-store"}});
+    return NextResponse.json({ ...(await readShop(authorization.role,createdOrderId)), actorId:authorization.userId, createdOrderId },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save this entry.";
     console.error("Could not update shop data", error);

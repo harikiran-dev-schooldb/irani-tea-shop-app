@@ -14,6 +14,8 @@ object ShopJson {
         val root = JSONObject(raw)
         root.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
         return ShopData(
+            accessRole = root.optString("accessRole").takeIf { it in setOf("owner","manager","cashier") },
+            actorId = root.optString("actorId").takeIf(String::isNotBlank),
             menu = root.array("menu").objects().map {
                 MenuItem(
                     id = it.string("id"),
@@ -33,6 +35,8 @@ object ShopJson {
                     itemCount = it.optInt("itemCount"),
                     total = it.optInt("total"),
                     status = it.optString("status", "preparing"),
+                    refunded = it.optBoolean("refunded"),
+                    protectedReceipt = it.optBoolean("protectedReceipt"),
                     createdAt = it.optString("createdAt"),
                 )
             },
@@ -54,6 +58,7 @@ object ShopJson {
                     amount = it.optInt("amount"),
                     note = it.optString("note"),
                     paymentMode = it.optString("paymentMode", "cash"),
+                    orderId = it.optString("orderId").takeIf { value -> value.isNotBlank() && value != "null" },
                     createdAt = it.optString("createdAt"),
                 )
             },

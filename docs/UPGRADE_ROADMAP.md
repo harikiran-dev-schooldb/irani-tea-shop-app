@@ -21,6 +21,9 @@
 ## Phase 3B (pending migration and CI)
 - Owner-only full refund against immutable POS receipt, separate signed sale reversal in the original payment mode, single atomic refund/restock/audit operation, optional unopened packaged return, refund history and net sales reports. Migration 0008. No automated transfer or partial refund. See docs/REFUNDS_RELEASE.md.
 
+## Phase 4A (pending CI and production API)
+- Native indigo/slate light/dark theme, live current-month dashboard, annual/finance/staff/refund read-only reports, server role-filtered navigation, account-bound durable checkout and confirmed receipt sharing. Owner mutations remain on web. Native device/auth tests and signed release pending.
+
 ## Next implementation phases (not shipped)
 1. Finance: integrate approved cash movements into daily cash closing with explicit reconciliation, historical balance reporting, correction/reversal entries and break-even classification. Reconcile inventory purchase expenses to avoid double counting.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and Android compatibility.

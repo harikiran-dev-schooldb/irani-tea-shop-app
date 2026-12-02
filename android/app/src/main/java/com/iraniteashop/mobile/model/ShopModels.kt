@@ -18,6 +18,8 @@ data class Order(
     val total: Int,
     val status: String,
     val createdAt: String,
+    val refunded: Boolean = false,
+    val protectedReceipt: Boolean = false,
 )
 
 data class OrderItem(
@@ -37,6 +39,7 @@ data class Transaction(
     val note: String,
     val paymentMode: String,
     val createdAt: String,
+    val orderId: String? = null,
 )
 
 data class DailyClosing(
@@ -55,6 +58,8 @@ data class ShopData(
     val orderItems: List<OrderItem> = emptyList(),
     val transactions: List<Transaction> = emptyList(),
     val closings: List<DailyClosing> = emptyList(),
+    val accessRole: String? = null,
+    val actorId: String? = null,
 )
 
 data class CartLine(
@@ -63,3 +68,7 @@ data class CartLine(
 ) {
     val total: Int get() = item.price * quantity
 }
+
+data class NativeReceipt(val orderNo:Int,val createdAt:String,val paymentMode:String,val total:Int,val items:List<ReceiptLine>)
+data class ReceiptLine(val name:String,val quantity:Int,val price:Int)
+data class PendingOrder(val requestId:String,val total:Int,val paymentMode:String,val itemCount:Int,val payload:String)

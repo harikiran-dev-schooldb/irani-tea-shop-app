@@ -14,16 +14,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Coffee = Color(0xFF321A12)
-val Saffron = Color(0xFFD88916)
-val Cream = Color(0xFFFFF9F0)
+val Coffee = Color(0xFF4338CA)
+val Saffron = Color(0xFF6366F1)
+val Cream = Color(0xFFF8FAFC)
 val Sage = Color(0xFF496A58)
-val Ink = Color(0xFF271D19)
-val Muted = Color(0xFF746760)
-val Porcelain = Color(0xFFFFFDF9)
-val Sand = Color(0xFFF4EBDD)
-val SaffronSoft = Color(0xFFFFE8BF)
-val CoffeeSoft = Color(0xFFEEDFD8)
+val Ink = Color(0xFF0F172A)
+val Muted = Color(0xFF64748B)
+val Porcelain = Color(0xFFFFFFFF)
+val Sand = Color(0xFFF1F5F9)
+val SaffronSoft = Color(0xFFE0E7FF)
+val CoffeeSoft = Color(0xFFE0E7FF)
 
 private val LightColors = lightColorScheme(
     primary = Coffee,
@@ -44,26 +44,26 @@ private val LightColors = lightColorScheme(
     onSurface = Ink,
     surfaceVariant = Sand,
     onSurfaceVariant = Muted,
-    outline = Color(0xFFA99990),
-    outlineVariant = Color(0xFFE3D8CE),
+    outline = Color(0xFF94A3B8),
+    outlineVariant = Color(0xFFE2E8F0),
     error = Color(0xFFB33B35),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFF0B55B),
-    onPrimary = Color(0xFF3F2100),
-    primaryContainer = Color(0xFF56301E),
-    onPrimaryContainer = Color(0xFFFFDACD),
-    secondary = Color(0xFFE4A23D),
-    onSecondary = Color(0xFF3E2800),
-    secondaryContainer = Color(0xFF604300),
-    onSecondaryContainer = Color(0xFFFFDEA3),
+    primary = Color(0xFFA5B4FC),
+    onPrimary = Color(0xFF1E1B4B),
+    primaryContainer = Color(0xFF3730A3),
+    onPrimaryContainer = Color(0xFFE0E7FF),
+    secondary = Color(0xFFA5B4FC),
+    onSecondary = Color(0xFF1E1B4B),
+    secondaryContainer = Color(0xFF312E81),
+    onSecondaryContainer = Color(0xFFE0E7FF),
     tertiary = Color(0xFFA8C5B3),
-    background = Color(0xFF1E100B),
-    surface = Color(0xFF2B1710),
-    surfaceVariant = Color(0xFF43332C),
-    outline = Color(0xFFBFAFA7),
-    outlineVariant = Color(0xFF54443D),
+    background = Color(0xFF0F172A),
+    surface = Color(0xFF1E293B),
+    surfaceVariant = Color(0xFF334155),
+    outline = Color(0xFF94A3B8),
+    outlineVariant = Color(0xFF334155),
 )
 
 private val IraniTeaTypography = Typography(

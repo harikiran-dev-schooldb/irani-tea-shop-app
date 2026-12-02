@@ -59,3 +59,6 @@ The `Android Release Artifacts` GitHub Actions workflow creates signed APK and P
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
+
+## 1.1 native upgrade
+Requires server migration 0008 and updated /api/shop role + actor response. Monthly dashboard and Business reports read live date-scoped data. Finance/staff/refund screens are read-only and link to web management. Checkout persists one account-bound request before transmission and retries it after uncertain network failure; no offline sign-in, cold-start offline billing, or automatic UPI verification. Do not install against the old production API. Test real device and Clerk sessions before signed release.
