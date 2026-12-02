@@ -38,13 +38,15 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.saving) return
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, message = null)
-            runCatching { repository.load() }
-                .onSuccess { result ->
+            runCatching { val result = repository.load(); result to repository.pending(checkNotNull(result.data.actorId)) }
+                .onSuccess { (result,pending) ->
                     _state.value = _state.value.copy(
                         data = result.data,
                         loading = false,
                         fromCache = false,
-                        pending = result.data.actorId?.let { actor -> runCatching { repository.pending(actor) }.getOrElse { null } },
+                        pending = pending,
+                        cart = if (_state.value.data.actorId == result.data.actorId) _state.value.cart else emptyList(),
+                        receipt = if (_state.value.data.actorId == result.data.actorId) _state.value.receipt else null,
                         message = if (result.fromCache) "Offline: showing the latest saved data" else null,
                     )
                 }
@@ -98,7 +100,8 @@ class ShopViewModel(application: Application) : AndroidViewModel(application) {
                     refresh()
                 }
                 .onFailure { error ->
-                    _state.value = _state.value.copy(saving=false,pending=runCatching { repository.pending(actor) }.getOrNull(),message=error.userMessage("Checkout unconfirmed. Retry the same order, never collect payment again."))
+                    val recovery=runCatching { repository.pending(actor) }
+                    _state.value = _state.value.copy(saving=false,pending=recovery.getOrNull(),data=if(recovery.isFailure || (error is com.iraniteashop.mobile.network.ShopApiException && error.statusCode in listOf(401,403))) ShopData() else _state.value.data,message=error.userMessage("Checkout unconfirmed. Retry the same order, never collect payment again."))
                 }
         }
     }

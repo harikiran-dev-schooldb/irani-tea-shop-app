@@ -42,7 +42,7 @@ class ShopApiClient(
     }
 
     suspend fun report(path: String): JSONObject = withContext(Dispatchers.IO) {
-        require(path.matches(Regex("api/shop/(month|analytics|finance|staff|refunds)\\?(month=[0-9]{4}-[0-9]{2}|year=[0-9]{4})")))
+        require(path.matches(Regex("api/shop/(month|analytics|finance|staff|refunds)\[?](month=[0-9]{4}-[0-9]{2}|year=[0-9]{4})")))
         JSONObject(request("GET",null,path))
     }
 

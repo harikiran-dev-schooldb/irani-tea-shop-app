@@ -797,8 +797,8 @@ private fun OrdersScreen(
                 order = order,
                 onAdvance = next?.let { status -> { onStatus(order.id, status) } },
                 saving = saving,
-                onEdit = if(order.protectedReceipt || order.refunded) null else {{ editingOrder = order }},
-                onDelete = if(order.protectedReceipt || order.refunded) null else {{ deletingOrder = order }},
+                onEdit = if(order.protectedReceipt || order.refunded) null else { { editingOrder = order } },
+                onDelete = if(order.protectedReceipt || order.refunded) null else { { deletingOrder = order } },
             )
         }
     }
