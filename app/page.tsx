@@ -53,6 +53,7 @@ import AnalyticsHub from "@/components/AnalyticsHub";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
+import AccountingHub from "@/components/AccountingHub";
 import { canUseView } from "@/lib/shop-permissions";
 import { readPending, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
@@ -87,7 +88,8 @@ type View =
   | "analytics"
   | "finance"
   | "staff"
-  | "refunds";
+  | "refunds"
+  | "accounting";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -113,6 +115,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "finance", label: "Owner finance", icon: WalletCards },
   { id: "staff", label: "Staff management", icon: UserRound },
   { id: "refunds", label: "Refunds", icon: ReceiptIndianRupee },
+  { id: "accounting", label: "Integrated accounting", icon: WalletCards },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -799,6 +802,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
         {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
+        {!loading && data.accessRole && view === "accounting" ? <AccountingHub/> : null}
         {!loading && data.accessRole && view === "orders" ? (
           <Orders
             orders={scopedOrders}
@@ -821,6 +825,7 @@ function ShopManager() {
         ) : null}
         {!loading && data.accessRole && view === "cashflow" ? (
           <Cashflow
+            onOwnerAccounting={data.accessRole==="owner"?()=>setView("accounting"):undefined}
             transactions={data.transactions}
             expenses={expenses}
             balance={balance}
@@ -1446,6 +1451,7 @@ function MenuView({
 }
 
 function Cashflow({
+  onOwnerAccounting,
   transactions,
   expenses,
   balance,
@@ -1457,6 +1463,7 @@ function Cashflow({
   edit,
   remove,
 }: {
+  onOwnerAccounting?:()=>void;
   transactions: Transaction[];
   expenses: number;
   balance: number;
@@ -1555,7 +1562,7 @@ function Cashflow({
           </div>
         </article>
       </div>
-      <DailyClosePanel
+      {onOwnerAccounting?<section className="panel" style={{padding:16}}><h3>Owner cash closing</h3><p>Use consolidated accounting to include owner capital, supplier payments and payroll. Historical POS-only closings are preserved.</p><button className="primary" onClick={onOwnerAccounting}>Open integrated accounting</button></section>:<DailyClosePanel
         key={selectedDate || todayInput}
         date={selectedDate || todayInput}
         transactions={transactions}
@@ -1563,7 +1570,7 @@ function Cashflow({
           (item) => item.businessDate === (selectedDate || todayInput),
         )}
         post={post}
-      />
+      />}
       <div className="page-tools">
         <div>
           <p>Day-wise sales</p>
@@ -1744,8 +1751,8 @@ function DailyClosePanel({
     <section className="daily-close panel">
       <div className="daily-close-title">
         <div>
-          <p className="eyebrow">Daily closing</p>
-          <h3>Count the cash drawer</h3>
+          <p className="eyebrow">POS-only daily closing</p>
+          <h3>POS drawer estimate (excludes owner ledgers)</h3>
         </div>
         <span className={closing ? "closed" : "open"}>
           {closing ? "Day closed" : "Ready to close"}

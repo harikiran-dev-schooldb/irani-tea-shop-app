@@ -28,8 +28,11 @@
 - Neon point-in-time history: 24 hours; daily snapshots configured with seven-day retention.
 - Pre-upgrade snapshot restored to an isolated branch; migrations 0005–0008 applied there and aggregate data preservation verified. Production not migrated. Two earlier production journal records are absent from this repository and must be reconciled before release. See docs/DATABASE_RECOVERY.md.
 
+## Phase 6A — Integrated accounting (pending CI and migration 0009)
+- Owner-only consolidated monthly statement and exact paise cash closing, including capital, supplier payments, salary and advance payments. Historical POS-only closings remain separate. Salary-paid adjusted estimated result, CSV and stale-cash-preview check. See docs/ACCOUNTING_RELEASE.md.
+
 ## Next implementation phases (not shipped)
-1. Finance: integrate approved cash movements into daily cash closing with explicit reconciliation, historical balance reporting, correction/reversal entries and break-even classification. Reconcile inventory purchase expenses to avoid double counting.
+1. Finance: historical payable snapshots, ledger corrections/reversals, expense matching, bank statement reconciliation, accrual payroll and break-even classification. Consolidated owner cash closing is implemented; existing duplicate expense entries require review.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.
 3. Counter: partial and legacy bill refunds, pre-payment voids, rejected-queue conflict resolution, multi-order offline queue/cold start, cross-browser PWA testing, and real thermal printer hardware verification.
 4. PWA: verify installation, update notifications, mobile layouts, permission enforcement and interrupted checkout on supported browsers.

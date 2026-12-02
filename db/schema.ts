@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  bigint,
   check,
   date,
   index,
@@ -320,4 +321,19 @@ export const orderRefunds=pgTable("order_refunds",{
   index("order_refunds_created_idx").on(t.createdAt),
   check("order_refunds_amount_positive",sql`${t.amount}>0`),
   check("order_refunds_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+]);
+
+/** Owner cash reconciliation. Historical integer-rupee POS closings are preserved. */
+export const accountingClosings=pgTable("accounting_closings",{
+ businessDate:date("business_date").primaryKey(),
+ openingPaise:bigint("opening_paise",{mode:"number"}).notNull(),
+ cashMovementPaise:bigint("cash_movement_paise",{mode:"number"}).notNull(),
+ expectedPaise:bigint("expected_paise",{mode:"number"}).notNull(),
+ actualPaise:bigint("actual_paise",{mode:"number"}).notNull(),
+ differencePaise:bigint("difference_paise",{mode:"number"}).notNull(),
+ recordedBy:text("recorded_by").notNull(),
+ closedAt:timestamp("closed_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+ check("accounting_closing_amounts_valid",sql`${t.openingPaise}>=0 and ${t.actualPaise}>=0`),
+ check("accounting_closing_expected_valid",sql`${t.expectedPaise}=${t.openingPaise}+${t.cashMovementPaise} and ${t.differencePaise}=${t.actualPaise}-${t.expectedPaise}`),
 ]);

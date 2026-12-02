@@ -406,6 +406,7 @@ export async function POST(request: Request) {
         db.delete(orders).where(eq(orders.id, id)),
       ]);
     } else if (kind === "daily-closing") {
+      if(authorization.role==="owner")return NextResponse.json({error:"Use Integrated accounting for owner cash closing."},{status:409});
       const businessDate = cleanText(payload.businessDate);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(businessDate))
         throw new Error("Choose a valid closing date.");
