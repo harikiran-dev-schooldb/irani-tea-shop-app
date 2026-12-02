@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type { MenuItem } from "@/lib/shop-data";
 
-type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit" | "monthly" | "analytics" | "finance" | "staff" | "refunds" | "accounting";
+type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit" | "monthly" | "analytics" | "finance" | "staff" | "refunds" | "accounting" | "loyalty";
 
 type Props = {
   open: boolean;
@@ -43,6 +43,7 @@ const destinations = [
   { id: "staff", label: "Staff management", description: "Profiles, attendance, shifts, salary and advances", icon: UserRound },
   { id: "refunds", label: "Refunds", description: "Find protected receipts and record full refunds", icon: ReceiptIndianRupee },
   { id: "accounting", label: "Integrated accounting", description: "Consolidated cash flow and exact owner cash closing", icon: WalletCards },
+  { id: "loyalty", label: "Customer loyalty", description: "Anonymous membership, purchases and rewards", icon: UserRound },
   { id: "expenses", label: "Expenses", description: "Review shop spending", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", description: "Point of sale and checkout", icon: Store },
   { id: "inventory", label: "Inventory", description: "Ingredients, recipes, purchases and wastage", icon: Package },

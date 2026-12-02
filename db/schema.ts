@@ -337,3 +337,18 @@ export const accountingClosings=pgTable("accounting_closings",{
  check("accounting_closing_amounts_valid",sql`${t.openingPaise}>=0 and ${t.actualPaise}>=0`),
  check("accounting_closing_expected_valid",sql`${t.expectedPaise}=${t.openingPaise}+${t.cashMovementPaise} and ${t.differencePaise}=${t.actualPaise}-${t.expectedPaise}`),
 ]);
+
+export const loyaltyMembers=pgTable("loyalty_members",{
+ id:uuid("id").primaryKey(),code:text("code").notNull(),nickname:text("nickname").notNull().default(""),
+ active:boolean("active").notNull().default(true),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[uniqueIndex("loyalty_members_code_unique").on(t.code),check("loyalty_code_valid",sql`${t.code} ~ '^[A-F0-9]{12}$'`)]);
+export const loyaltyClaims=pgTable("loyalty_claims",{
+ orderId:uuid("order_id").primaryKey().references(()=>orders.id,{onDelete:"restrict"}),
+ memberId:uuid("member_id").notNull().references(()=>loyaltyMembers.id,{onDelete:"restrict"}),
+ points:integer("points").notNull(),actorId:text("actor_id").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("loyalty_claims_member_idx").on(t.memberId),check("loyalty_claim_points_valid",sql`${t.points}>0`)]);
+export const loyaltyRewards=pgTable("loyalty_rewards",{
+ id:uuid("id").primaryKey(),memberId:uuid("member_id").notNull().references(()=>loyaltyMembers.id,{onDelete:"restrict"}),
+ menuItemId:uuid("menu_item_id").references(()=>menuItems.id,{onDelete:"set null"}),itemName:text("item_name").notNull(),
+ points:integer("points").notNull(),actorId:text("actor_id").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("loyalty_rewards_member_idx").on(t.memberId),check("loyalty_reward_points_valid",sql`${t.points}=10`)]);

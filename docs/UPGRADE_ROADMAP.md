@@ -31,6 +31,9 @@
 ## Phase 6A — Integrated accounting (pending CI and migration 0009)
 - Owner-only consolidated monthly statement and exact paise cash closing, including capital, supplier payments, salary and advance payments. Historical POS-only closings remain separate. Salary-paid adjusted estimated result, CSV and stale-cash-preview check. See docs/ACCOUNTING_RELEASE.md.
 
+## Phase 6B — Customer loyalty (pending CI and migration 0010)
+- Voluntary random membership codes, optional nickname, protected receipt claim, refund-adjusted points, free standard Irani Tea redemption with atomic stock and recipe consumption, recent history, owner deactivation. Owner/manager only; no direct customer portal, QR scan, or cashier enrollment yet. See docs/LOYALTY_RELEASE.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: historical payable snapshots, ledger corrections/reversals, expense matching, bank statement reconciliation, accrual payroll and break-even classification. Consolidated owner cash closing is implemented; existing duplicate expense entries require review.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.

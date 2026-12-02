@@ -71,6 +71,13 @@
       "when": 1796204000000,
       "tag": "0009_accounting_closings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796205000000,
+      "tag": "0010_loyalty",
+      "breakpoints": true
     }
   ]
 }

@@ -29,10 +29,10 @@ export async function POST(request:Request){
  const auth=await owner(request);if(auth instanceof NextResponse)return auth;
  let date:string,openingPaise:number,actualPaise:number,previewMovementPaise:number;
  try{
- const p=await request.json();date=validDate(p.date);if(date>businessDateKey(new Date())||date<"2000-01-01")return fail("Choose a past or current business date.");
+ const raw:unknown=await request.json();if(!raw||typeof raw!=="object"||Array.isArray(raw))return fail("Invalid closing.");const p=raw as Record<string,unknown>;date=validDate(p.date);if(date>businessDateKey(new Date())||date<"2000-01-01")return fail("Choose a past or current business date.");
  openingPaise=parseClosingPaise(p.opening);actualPaise=parseClosingPaise(p.actual);
  if(p.reviewed!==true||!Number.isSafeInteger(p.previewMovementPaise))return fail("Review cash movements and confirm the drawer count.");
- previewMovementPaise=p.previewMovementPaise;
+ previewMovementPaise=Number(p.previewMovementPaise);
  }catch(e){return fail(e instanceof Error?e.message:"Invalid closing.");}
  try{
  const db=getDb(),next=new Date(Date.parse(date+"T00:00:00Z")+86400000).toISOString().slice(0,10);
