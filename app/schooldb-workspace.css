@@ -162,3 +162,29 @@ body::before { display: none; }
   .app-shell.theme-dark .receipt-modal { color-scheme: light; background: #fff !important; color: #111827 !important; }
   .app-shell.theme-dark .receipt-modal :is(h2,p,span,small,strong) { color: #111827 !important; }
 }
+
+/* Month-wise dashboard and financial reporting */
+.app-shell .monthly-report { display: grid; gap: 16px; }
+.app-shell .monthly-heading, .app-shell .monthly-picker, .app-shell .monthly-metrics { margin: 0; }
+.app-shell .monthly-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.app-shell .monthly-metrics .metric > strong { font-size: clamp(19px,2.2vw,28px); overflow-wrap: anywhere; }
+.app-shell .monthly-note { color: var(--ir-subtle); font-size: 12px; line-height: 1.6; margin: 0; padding: 4px 0; }
+.app-shell .monthly-report .panel > .monthly-note { padding: 14px 20px; }
+.app-shell .monthly-chart-scroll,.app-shell .monthly-table-scroll { overflow-x: auto; }
+.app-shell .monthly-chart { display: flex; align-items: end; gap: 8px; padding: 24px 20px 10px; min-width: min-content; }
+.app-shell .monthly-chart-day { flex: 1 0 24px; display: grid; gap: 7px; text-align: center; color: var(--ir-subtle); }
+.app-shell .monthly-bars { height: 150px; display: flex; align-items: end; justify-content: center; gap: 3px; border-bottom: 1px solid var(--ir-border); }
+.app-shell .monthly-bars i { width: 42%; max-width: 15px; background: #6366f1; border-radius: 3px 3px 0 0; }
+.app-shell .monthly-bars i + i { background: #ea765e; }
+.app-shell .monthly-legend { display: flex; justify-content: center; gap: 20px; padding: 10px 16px 20px; font-size: 12px; color: var(--ir-subtle); }
+.app-shell .monthly-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.app-shell .monthly-legend i { width: 10px; height: 10px; border-radius: 3px; background: #6366f1; }
+.app-shell .monthly-legend span + span i { background: #ea765e; }
+.app-shell .monthly-table { width: 100%; min-width: 730px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.app-shell .monthly-table :is(th,td) { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--ir-border); white-space: nowrap; }
+.app-shell .monthly-table th:first-child { text-align: left; }
+.app-shell .monthly-table :is(thead,tfoot) { background: var(--ir-muted); color: var(--ir-text); font-weight: 700; }
+.app-shell .monthly-table tbody tr:hover { background: var(--ir-accent); }
+.app-shell .monthly-table .monthly-negative { color: #b91c1c; }
+.app-shell.theme-dark .monthly-table .monthly-negative { color: #fca5a5; }
+@media (max-width: 700px) { .app-shell .monthly-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }

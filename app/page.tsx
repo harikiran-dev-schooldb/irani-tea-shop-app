@@ -46,6 +46,8 @@ import WhatsAppAuthGate from "@/components/WhatsAppAuthGate";
 import ShopCommandMenu from "@/components/ShopCommandMenu";
 import BusinessHub from "@/components/BusinessHub";
 import PwaUpdateNotice from "@/components/PwaUpdateNotice";
+import MonthlyReport, { MonthPicker } from "@/components/MonthlyReport";
+import { businessDateKey, monthKey, monthLabel, monthlySummary, scopeMonth } from "@/lib/monthly-report";
 import type {
   DailyClosing,
   MenuItem,
@@ -73,7 +75,8 @@ type View =
   | "expenses"
   | "storefront"
   | "inventory"
-  | "profit";
+  | "profit"
+  | "monthly";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -94,6 +97,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "menu", label: "Menu", icon: BookOpen },
   { id: "cashflow", label: "Sales report", icon: WalletCards },
+  { id: "monthly", label: "Monthly report", icon: CalendarDays },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -107,10 +111,7 @@ const todayLabel = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "long",
 }).format(new Date());
-const indiaDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Kolkata",
-});
-const dateKey = (value: string | Date) => indiaDate.format(new Date(value));
+const dateKey = businessDateKey;
 const todayInput = dateKey(new Date());
 const indiaTimeInput = () =>
   new Intl.DateTimeFormat("en-GB", {
@@ -283,6 +284,7 @@ function ShopManager() {
   >(null);
   const [query, setQuery] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
+  const [reportMonth, setReportMonth] = useState(() => monthKey(new Date()));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -530,17 +532,6 @@ function ShopManager() {
   const scopedOrders = selectedDate
     ? data.orders.filter((item) => dateKey(item.createdAt) === selectedDate)
     : data.orders;
-  const scopedData: ShopData = {
-    ...data,
-    orders: scopedOrders,
-    orderItems: data.orderItems.filter((item) =>
-      scopedOrders.some((order) => order.id === item.orderId),
-    ),
-    transactions: scopedTransactions,
-  };
-  const sales = scopedTransactions
-    .filter((item) => item.type === "sale")
-    .reduce((sum, item) => sum + item.amount, 0);
   const cashSales = scopedTransactions
     .filter(
       (item) => item.type === "sale" && (item.paymentMode ?? "cash") === "cash",
@@ -550,7 +541,8 @@ function ShopManager() {
     .filter((item) => item.type === "expense")
     .reduce((sum, item) => sum + item.amount, 0);
   const balance = cashSales - expenses;
-  const overallNet = sales - expenses;
+  const monthData = scopeMonth(data, reportMonth);
+  const monthTotals = monthlySummary(monthData.transactions);
   const activeOrders = data.orders.filter(
     (order) => order.status !== "completed",
   );
@@ -774,16 +766,19 @@ function ShopManager() {
         ) : null}
         {!loading && view === "dashboard" ? (
           <Dashboard
-            data={scopedData}
-            sales={sales}
-            expenses={expenses}
-            balance={balance}
-            overallNet={overallNet}
-            reportDate={selectedDate}
-            setReportDate={setSelectedDate}
+            data={monthData}
+            sales={monthTotals.sales}
+            expenses={monthTotals.expenses}
+            balance={monthTotals.cashBalance}
+            overallNet={monthTotals.net}
+            reportMonth={reportMonth}
+            setReportMonth={setReportMonth}
             setView={setView}
             open={setModal}
           />
+        ) : null}
+        {!loading && view === "monthly" ? (
+          <MonthlyReport data={monthData} month={reportMonth} onMonthChange={setReportMonth} />
         ) : null}
         {!loading && view === "orders" ? (
           <Orders
@@ -935,8 +930,8 @@ function Dashboard({
   expenses,
   balance,
   overallNet,
-  reportDate,
-  setReportDate,
+  reportMonth,
+  setReportMonth,
   setView,
   open,
 }: {
@@ -945,8 +940,8 @@ function Dashboard({
   expenses: number;
   balance: number;
   overallNet: number;
-  reportDate: string;
-  setReportDate: (value: string) => void;
+  reportMonth: string;
+  setReportMonth: (value: string) => void;
   setView: (view: View) => void;
   open: (kind: "sale" | "expense" | "order") => void;
 }) {
@@ -954,7 +949,7 @@ function Dashboard({
     {
       label: "Total sales",
       value: sales,
-      detail: `${data.orders.length} orders recorded`,
+      detail: `${data.transactions.filter((item) => item.type === "sale").length} sale entries`,
       icon: TrendingUp,
       tone: "coffee",
     },
@@ -968,7 +963,7 @@ function Dashboard({
     {
       label: "Cash balance",
       value: balance,
-      detail: "Cash sales minus expenses",
+      detail: "Month cash sales minus expenses",
       icon: IndianRupee,
       tone: "gold",
     },
@@ -981,9 +976,9 @@ function Dashboard({
       plain: true,
     },
     {
-      label: "Overall net",
+      label: "Monthly net",
       value: overallNet,
-      detail: "All sales minus expenses",
+      detail: "Month sales minus expenses",
       icon: CircleDollarSign,
       tone: overallNet >= 0 ? "gold" : "red",
       wide: true,
@@ -994,21 +989,19 @@ function Dashboard({
       <section className="welcome">
         <div>
           <p className="eyebrow">
-            {reportDate ? "Selected day at a glance" : "All-time at a glance"}
+            {monthLabel(reportMonth)} at a glance
           </p>
           <h2>Welcome to Irani Tea.</h2>
           <p>
-            {reportDate
-              ? `Showing the report for ${new Date(`${reportDate}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}.`
-              : "Here’s how Irani Tea is doing across all recorded dates."}
+            Showing sales, expenses and net balance for {monthLabel(reportMonth)}.
           </p>
         </div>
         <div className="dashboard-hero-actions">
           <button type="button" className="hero-action" onClick={() => setView("storefront")}><Store size={18} /> Open counter</button>
-          <button type="button" className="hero-action hero-action-secondary" onClick={() => setView("profit")}><BarChart3 size={18} /> Profit reports</button>
+          <button type="button" className="hero-action hero-action-secondary" onClick={() => setView("monthly")}><CalendarDays size={18} /> Monthly report</button>
         </div>
       </section>
-      <ReportDateFilter value={reportDate} onChange={setReportDate} />
+      <MonthPicker month={reportMonth} onChange={setReportMonth} />
       <div className="metric-grid">
         {cards.map(
           ({ label, value, detail, icon: Icon, tone, plain, wide }) => (
@@ -1031,7 +1024,7 @@ function Dashboard({
           <div className="panel-head">
             <div>
               <span>Recent orders</span>
-              <h3>Kitchen queue</h3>
+              <h3>Orders this month</h3>
             </div>
             <button onClick={() => setView("orders")}>
               View all <ChevronRight size={16} />
@@ -1045,8 +1038,8 @@ function Dashboard({
             ) : (
               <Empty
                 icon={<ShoppingBag />}
-                title="No orders yet"
-                text="Create the first order when a customer arrives."
+                title="No orders this month"
+                text="Orders recorded during the selected month will appear here."
               />
             )}
           </div>
@@ -1090,20 +1083,13 @@ function Dashboard({
           </button>
         </div>
       </section>
-      <Insights data={data} />
+      <Insights data={data} month={reportMonth} />
     </div>
   );
 }
 
-function Insights({ data }: { data: ShopData }) {
-  const [period, setPeriod] = useState<"day" | "week" | "month">("week");
-  const days = period === "day" ? 1 : period === "week" ? 7 : 30;
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - (days - 1));
-  cutoff.setHours(0, 0, 0, 0);
-  const periodOrders = data.orders.filter(
-    (order) => new Date(order.createdAt) >= cutoff,
-  );
+function Insights({ data, month }: { data: ShopData; month: string }) {
+  const periodOrders = data.orders;
   const orderIds = new Set(periodOrders.map((order) => order.id));
   const topItems = Object.values(
     data.orderItems
@@ -1122,7 +1108,7 @@ function Insights({ data }: { data: ShopData }) {
   const expenses = Object.entries(
     data.transactions
       .filter(
-        (item) => item.type === "expense" && new Date(item.createdAt) >= cutoff,
+        (item) => item.type === "expense",
       )
       .reduce<Record<string, number>>((groups, item) => {
         groups[item.category] = (groups[item.category] ?? 0) + item.amount;
@@ -1139,18 +1125,7 @@ function Insights({ data }: { data: ShopData }) {
       <div className="section-title-row">
         <div>
           <p className="eyebrow">Business insights</p>
-          <h2>What is moving today</h2>
-        </div>
-        <div className="period-tabs" aria-label="Analytics period">
-          {(["day", "week", "month"] as const).map((value) => (
-            <button
-              className={period === value ? "active" : ""}
-              key={value}
-              onClick={() => setPeriod(value)}
-            >
-              {value}
-            </button>
-          ))}
+          <h2>{monthLabel(month)} insights</h2>
         </div>
       </div>
       <div className="insights-grid">
