@@ -52,6 +52,7 @@ import MonthReportGate from "@/components/MonthReportGate";
 import AnalyticsHub from "@/components/AnalyticsHub";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
+import RefundHub from "@/components/RefundHub";
 import { canUseView } from "@/lib/shop-permissions";
 import { readPending, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
@@ -85,7 +86,8 @@ type View =
   | "monthly"
   | "analytics"
   | "finance"
-  | "staff";
+  | "staff"
+  | "refunds";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -110,6 +112,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "analytics", label: "Business analytics", icon: BarChart3 },
   { id: "finance", label: "Owner finance", icon: WalletCards },
   { id: "staff", label: "Staff management", icon: UserRound },
+  { id: "refunds", label: "Refunds", icon: ReceiptIndianRupee },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -563,7 +566,7 @@ function ShopManager() {
     .reduce((sum, item) => sum + item.amount, 0);
   const balance = cashSales - expenses;
   const activeOrders = data.orders.filter(
-    (order) => order.status !== "completed",
+    (order) => order.status !== "completed"&&!order.refunded,
   );
   const filteredMenu = data.menu.filter((item) =>
     `${item.name} ${item.category}`.toLowerCase().includes(query.toLowerCase()),
@@ -795,6 +798,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "analytics" ? <AnalyticsHub/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
+        {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
         {!loading && data.accessRole && view === "orders" ? (
           <Orders
             orders={scopedOrders}
@@ -964,9 +968,9 @@ function Dashboard({
 }) {
   const cards = [
     {
-      label: "Total sales",
+      label: "Net sales",
       value: sales,
-      detail: `${data.transactions.filter((item) => item.type === "sale").length} sale entries`,
+      detail: `${data.transactions.filter((item) => item.type === "sale"&&item.amount>0).length} sale entries`,
       icon: TrendingUp,
       tone: "coffee",
     },
@@ -1106,7 +1110,7 @@ function Dashboard({
 }
 
 function Insights({ data, month }: { data: ShopData; month: string }) {
-  const periodOrders = data.orders;
+  const periodOrders = data.orders.filter(o=>!o.refunded);
   const orderIds = new Set(periodOrders.map((order) => order.id));
   const topItems = Object.values(
     data.orderItems
@@ -1149,7 +1153,7 @@ function Insights({ data, month }: { data: ShopData; month: string }) {
         <article className="panel insight-card">
           <div className="panel-head">
             <div>
-              <span>Top sellers</span>
+              <span>Top sellers · excluding refunded bills</span>
               <h3>Popular items</h3>
             </div>
             <TrendingUp />
@@ -1281,7 +1285,7 @@ function Orders({
               <strong>{money(order.total)}</strong>
               <button
                 className={`status ${order.status}`}
-                disabled={order.status === "completed"}
+                disabled={order.status === "completed"||order.refunded}
                 title={order.status === "completed" ? "Order completed" : "Move to next stage"}
                 onClick={() =>
                   post({
@@ -1292,7 +1296,7 @@ function Orders({
                   })
                 }
               >
-                {order.status === "preparing"
+                {order.refunded?"Refunded":order.status === "preparing"
                   ? "Preparing"
                   : order.status === "ready"
                     ? "Ready"
@@ -1301,12 +1305,14 @@ function Orders({
               <span className="row-actions">
                 <button
                   aria-label={`Edit order ${order.orderNo}`}
+                  disabled={order.protectedReceipt||order.refunded}
                   onClick={() => edit({ kind: "order", record: order })}
                 >
                   <Pencil />
                 </button>
                 <button
                   aria-label={`Delete order ${order.orderNo}`}
+                  disabled={order.protectedReceipt||order.refunded}
                   onClick={() => remove(order.id)}
                 >
                   <Trash2 />
@@ -1474,7 +1480,7 @@ function Cashflow({
       const mode = item.paymentMode === "online" ? "online" : "cash";
       days[date] ??= { date, cash: 0, online: 0, count: 0 };
       days[date][mode] += item.amount;
-      days[date].count += 1;
+      if(item.amount>0)days[date].count += 1;
       return days;
     }, {}),
   ).sort((a, b) => b.date.localeCompare(a.date));
@@ -1657,18 +1663,20 @@ function Cashflow({
                   </small>
                 </div>
                 <b className={item.type}>
-                  {item.type === "sale" ? "+" : "−"}
-                  {money(item.amount)}
+                  {item.type === "sale"&&item.amount>=0 ? "+" : "−"}
+                  {money(Math.abs(item.amount))}
                 </b>
                 <span className="row-actions transaction-actions">
                   <button
                     aria-label="Edit transaction"
+                    disabled={item.amount<0}
                     onClick={() => edit({ kind: "transaction", record: item })}
                   >
                     <Pencil />
                   </button>
                   <button
                     aria-label="Delete transaction"
+                    disabled={item.amount<0}
                     onClick={() => remove(item.id)}
                   >
                     <Trash2 />
@@ -2102,7 +2110,7 @@ function OrderRow({ order }: { order: Order }) {
         </small>
       </div>
       <strong>{money(order.total)}</strong>
-      <span className={`status-dot ${order.status}`}>{order.status}</span>
+      <span className={`status-dot ${order.refunded?"completed":order.status}`}>{order.refunded?"refunded":order.status}</span>
     </div>
   );
 }

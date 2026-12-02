@@ -18,10 +18,13 @@
 ## Phase 3A (pending migration and CI)
 - Immutable checkout request acknowledgements, atomic retry protection, one persisted pending checkout per authenticated user/device, manual reconnect/retry, receipt widths 58/80 mm and sharing error handling. Migration 0007. New confirmed POS receipts cannot use legacy edit/delete. See docs/POS_RELEASE.md.
 
+## Phase 3B (pending migration and CI)
+- Owner-only full refund against immutable POS receipt, separate signed sale reversal in the original payment mode, single atomic refund/restock/audit operation, optional unopened packaged return, refund history and net sales reports. Migration 0008. No automated transfer or partial refund. See docs/REFUNDS_RELEASE.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: integrate approved cash movements into daily cash closing with explicit reconciliation, historical balance reporting, correction/reversal entries and break-even classification. Reconcile inventory purchase expenses to avoid double counting.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and Android compatibility.
-3. Counter: integrated refund/void reversals, audit trail, conflict resolution for rejected queued orders, multi-order offline queue/cold start, native parity, and real thermal printer hardware verification.
+3. Counter: partial and legacy bill refunds, pre-payment voids, rejected-queue conflict resolution for rejected queued orders, multi-order offline queue/cold start, native parity, and real thermal printer hardware verification.
 4. Android: parity for reporting, staff and finance after APIs stabilize; native UI tests and release signing. No claim that Android already supports new web features.
 5. Inventory: batch expiry, actual stocktake, supplier balances, historical forecast validation and wastage analysis. Add data migrations and safe adjustments.
 6. Data protection: review Neon backup/PITR settings, test restore in isolated branch, verify access scope and retention; no untested live restore.
