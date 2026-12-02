@@ -19,11 +19,11 @@ export default function RefundHub({onRecorded}:{onRecorded:()=>Promise<void>}){
  const inFlight=useRef(false);
  const request=useCallback(async(url:string,body?:unknown,signal?:AbortSignal)=>{
   const token=await getToken();const response=await fetch(url,{cache:"no-store",signal,method:body?"POST":"GET",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
-  const value=await response.json();if(!response.ok)throw new Error(value.error||"Request not confirmed.");return value;
+  const value:unknown=await response.json();if(!response.ok){const detail=typeof value==="object"&&value!==null&&"error" in value&&typeof value.error==="string"?value.error:"Request not confirmed.";throw new Error(detail);}return value;
  },[getToken]);
  useEffect(()=>{
  const controller=new AbortController();
- void request("/api/shop/refunds?month="+encodeURIComponent(month),undefined,controller.signal).then((data:RefundHistory)=>{if(!controller.signal.aborted)setHistory({month,revision,data});}).catch(e=>{if(!controller.signal.aborted)setHistory({month,revision,error:e instanceof Error?e.message:"Refund history unavailable."});});
+ void request("/api/shop/refunds?month="+encodeURIComponent(month),undefined,controller.signal).then(value=>{if(typeof value!=="object"||value===null||!("refunds" in value)||!Array.isArray(value.refunds))throw new Error("Invalid refund history response.");const data=value as RefundHistory;if(!controller.signal.aborted)setHistory({month,revision,data});}).catch(e=>{if(!controller.signal.aborted)setHistory({month,revision,error:e instanceof Error?e.message:"Refund history unavailable."});});
  return()=>controller.abort();
  },[request,month,revision]);
  async function search(event:FormEvent<HTMLFormElement>){
