@@ -51,6 +51,8 @@ import { businessDateKey, monthKey, monthLabel, monthlySummary } from "@/lib/mon
 import MonthReportGate from "@/components/MonthReportGate";
 import AnalyticsHub from "@/components/AnalyticsHub";
 import FinanceHub from "@/components/FinanceHub";
+import StaffHub from "@/components/StaffHub";
+import { canUseView } from "@/lib/shop-permissions";
 import type {
   DailyClosing,
   MenuItem,
@@ -81,7 +83,8 @@ type View =
   | "profit"
   | "monthly"
   | "analytics"
-  | "finance";
+  | "finance"
+  | "staff";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -105,6 +108,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "monthly", label: "Monthly report", icon: CalendarDays },
   { id: "analytics", label: "Business analytics", icon: BarChart3 },
   { id: "finance", label: "Owner finance", icon: WalletCards },
+  { id: "staff", label: "Staff management", icon: UserRound },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -157,7 +161,7 @@ function writePreference(key: string, value: string) {
 function removePreference(key: string) {
   try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
 }
-const storageKey = "irani-tea-shop-data-v2";
+const storageKey = "irani-tea-shop-menu-v3";
 const starterMenu: MenuItem[] = [
   {
     id: "irani-tea",
@@ -274,7 +278,7 @@ function ShopManager() {
   const { getToken } = useAuth();
   const { signOut } = useClerk();
   const { user } = useUser();
-  const [view, setCurrentView] = useState<View>("dashboard");
+  const [requestedView, setCurrentView] = useState<View>("dashboard");
   const setView = useCallback((next: View) => {
     setCurrentView(next);
     const url = new URL(window.location.href);
@@ -284,6 +288,8 @@ function ShopManager() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   const [data, setData] = useState<ShopData>(starterData);
+  const visibleNav=nav.filter(item=>canUseView(data.accessRole,item.id));
+  const view:View=canUseView(data.accessRole,requestedView)?requestedView:data.accessRole==="cashier"?"storefront":"dashboard";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState<
@@ -318,9 +324,7 @@ function ShopManager() {
   const ownerName =
     user?.fullName || user?.primaryEmailAddress?.emailAddress || "Shop staff";
   const ownerRole =
-    typeof user?.publicMetadata.role === "string"
-      ? user.publicMetadata.role.replaceAll("_", " ").toLowerCase()
-      : "Authorised staff";
+    data.accessRole ?? "Verifying access";
 
   const loadData = useCallback(async () => {
     try {
@@ -340,7 +344,7 @@ function ShopManager() {
       }
       const fresh = normalizeData((await response.json()) as ShopData);
       setData(fresh);
-      if (cacheKey) writePreference(cacheKey, JSON.stringify(fresh));
+      if (cacheKey) { removePreference(`irani-tea-shop-data-v2:${user?.id}`); writePreference(cacheKey, JSON.stringify({ ...starterData, menu:fresh.menu })); }
       setSyncState("synced");
       setError("");
     } catch (loadError) {
@@ -350,13 +354,14 @@ function ShopManager() {
       ) {
         if (cacheKey) removePreference(cacheKey);
         setData(starterData);
-        setSyncState("synced");
+        setSyncState("local");
         setError(loadError.message);
         return;
       }
       const saved = cacheKey ? readPreference(cacheKey) : null;
       try {
-        setData(saved ? normalizeData(JSON.parse(saved) as ShopData) : starterData);
+        const cached=saved?normalizeData(JSON.parse(saved) as ShopData):starterData;
+        setData({...starterData,menu:cached.menu});
       } catch {
         if (cacheKey) removePreference(cacheKey);
         setData(starterData);
@@ -365,15 +370,15 @@ function ShopManager() {
       setSyncState(state);
       setError(
         state === "offline"
-          ? "You’re offline. Showing the latest saved shop data; editing will resume when the connection returns."
+          ? "You’re offline. Reconnect to verify your access before viewing records or editing."
           : loadError instanceof Error
-            ? `${loadError.message} Showing the latest saved shop data.`
-            : "Could not load shop data. Showing the latest saved copy.",
+            ? `${loadError.message} Reconnect to verify your access.`
+            : "Could not load shop data. Reconnect to verify your access.",
       );
     } finally {
       setLoading(false);
     }
-  }, [getToken, cacheKey]);
+  }, [getToken, cacheKey,user?.id]);
 
   const handleSignOut = useCallback(async () => {
     if (signingOut) return;
@@ -489,7 +494,7 @@ function ShopManager() {
       throw new Error(result.error || "Could not save this entry.");
     const normalized = normalizeData(result);
     setData(normalized);
-    if (cacheKey) writePreference(cacheKey, JSON.stringify(normalized));
+    if (cacheKey) writePreference(cacheKey, JSON.stringify({...starterData,menu:normalized.menu}));
     setSyncState("synced");
     return { ...normalized, createdOrderId: result.createdOrderId };
   }
@@ -593,7 +598,7 @@ function ShopManager() {
           <span>{sidebarCollapsed ? "Expand" : "Collapse"}</span>
         </button>
         <nav className="side-nav" aria-label="App navigation">
-          {nav.map(({ id, label, icon: Icon }) => (
+          {visibleNav.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -716,7 +721,7 @@ function ShopManager() {
               <Search size={19} />
               <span className="search-shortcut">⌘ K</span>
             </button>
-            <button className="quick-order" type="button" aria-label="New order" onClick={() => setModal("order")}>
+            <button className="quick-order" type="button" aria-label="New order" disabled={!data.accessRole} onClick={() => data.accessRole==="cashier"?setView("storefront"):setModal("order")}>
               <Plus size={18} /> New order
             </button>
             <div className="profile-menu-shell" ref={profileRef}>
@@ -769,7 +774,7 @@ function ShopManager() {
             <span>Opening your shop…</span>
           </div>
         ) : null}
-        {!loading && (view === "dashboard" || view === "monthly") ? (
+        {!loading && data.accessRole && (view === "dashboard" || view === "monthly") ? (
           <MonthReportGate month={reportMonth} revision={data} onMonthChange={setReportMonth}>
             {(monthData) => {
               const totals=monthlySummary(monthData.transactions);
@@ -778,9 +783,10 @@ function ShopManager() {
             }}
           </MonthReportGate>
         ) : null}
-        {!loading && view === "analytics" ? <AnalyticsHub/> : null}
-        {!loading && view === "finance" ? <FinanceHub/> : null}
-        {!loading && view === "orders" ? (
+        {!loading && data.accessRole && view === "analytics" ? <AnalyticsHub/> : null}
+        {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
+        {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
+        {!loading && data.accessRole && view === "orders" ? (
           <Orders
             orders={scopedOrders}
             reportDate={selectedDate}
@@ -791,7 +797,7 @@ function ShopManager() {
             remove={(id) => removeRecord("order", id)}
           />
         ) : null}
-        {!loading && view === "menu" ? (
+        {!loading && data.accessRole && view === "menu" ? (
           <MenuView
             menu={filteredMenu}
             query={query}
@@ -800,7 +806,7 @@ function ShopManager() {
             open={() => setModal("menu")}
           />
         ) : null}
-        {!loading && view === "cashflow" ? (
+        {!loading && data.accessRole && view === "cashflow" ? (
           <Cashflow
             transactions={data.transactions}
             expenses={expenses}
@@ -814,7 +820,7 @@ function ShopManager() {
             remove={(id) => removeRecord("transaction", id)}
           />
         ) : null}
-        {!loading && view === "expenses" ? (
+        {!loading && data.accessRole && view === "expenses" ? (
           <Expenses
             transactions={scopedTransactions.filter(
               (item) => item.type === "expense",
@@ -827,10 +833,10 @@ function ShopManager() {
             remove={(id) => removeRecord("transaction", id)}
           />
         ) : null}
-        {!loading && (view === "inventory" || view === "profit") ? (
+        {!loading && data.accessRole && (view === "inventory" || view === "profit") ? (
           <BusinessHub key={view} mode={view} />
         ) : null}
-        {!loading && view === "storefront" ? (
+        {!loading && data.accessRole && view === "storefront" ? (
           <Counter
             menu={data.menu.filter(
               (item) => item.isAvailable && item.stockQty > 0,
@@ -842,7 +848,7 @@ function ShopManager() {
       </main>
 
       <nav className="staff-mobile-nav" aria-label="Quick mobile navigation">
-        {nav.filter(item => ["dashboard", "storefront", "orders", "menu"].includes(item.id))
+        {visibleNav.filter(item => ["dashboard", "storefront", "orders", "menu"].includes(item.id))
           .sort((a, b) => ["dashboard", "storefront", "orders", "menu"].indexOf(a.id) - ["dashboard", "storefront", "orders", "menu"].indexOf(b.id))
           .map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" aria-current={view === id ? "page" : undefined}
@@ -861,7 +867,8 @@ function ShopManager() {
         key={searchOpen ? "open" : "closed"}
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        menu={data.menu}
+        menu={data.accessRole==="cashier"||!data.accessRole?[]:data.menu}
+        allowedViews={visibleNav.map(item=>item.id)}
         onNavigate={(nextView) => {
           setView(nextView);
           setMobileNavOpen(false);
@@ -872,12 +879,12 @@ function ShopManager() {
           setMobileNavOpen(false);
         }}
         onNewOrder={() => {
-          setModal("order");
+          if(data.accessRole==="cashier")setView("storefront");else if(data.accessRole)setModal("order");
           setSearchOpen(false);
         }}
       />
 
-      {deleteTarget ? (
+      {deleteTarget && data.accessRole && data.accessRole!=="cashier" ? (
         <div className="modal-backdrop" onClick={() => {
           if (!deleting) setDeleteTarget(null);
         }}>
@@ -907,10 +914,10 @@ function ShopManager() {
         </div>
       ) : null}
 
-      {modal ? (
+      {modal && data.accessRole && data.accessRole!=="cashier" ? (
         <EntryModal kind={modal} close={() => setModal(null)} post={post} />
       ) : null}
-      {editTarget ? (
+      {editTarget && data.accessRole && data.accessRole!=="cashier" ? (
         <EditRecordModal
           target={editTarget}
           close={() => setEditTarget(null)}

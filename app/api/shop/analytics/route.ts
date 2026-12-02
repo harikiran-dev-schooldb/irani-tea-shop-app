@@ -13,6 +13,7 @@ const n=(value:unknown)=>Number(value??0);
 export async function GET(request:Request){
   const auth=await authorizeShopRequest(request);
   if(auth instanceof NextResponse)return auth;
+  if(auth.role==="cashier")return NextResponse.json({error:"Manager access required."},{status:403});
   const today=businessDateKey(new Date());
   const currentYear=Number(today.slice(0,4));
   const year=Number(new URL(request.url).searchParams.get("year")??currentYear);

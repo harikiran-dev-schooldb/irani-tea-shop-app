@@ -11,9 +11,13 @@
 - Migration 0005 must be applied to a verified database before finance is enabled. Configure SHOP_OWNER_USER_IDS or SHOP_OWNER_EMAILS for existing authorized accounts. Never expose Clerk secrets.
 - Cash movements are not automatically included in existing cash closing totals; historical month-end balances, accounting reconciliation, and reversal workflows remain pending. Purchases must be explicitly registered as unpaid; no inferred debt.
 
+## Phase 2B (this change, pending migration and CI)
+- Owner-only staff directory, assigned shift times, server-recorded attendance, salary and advance payments, staff activity log. Explicit linked cashier role limits server access to verified POS checkout and menu snapshot.
+- Migration 0006, isolated database tests, and opt-in SHOP_STAFF_ACCESS_ENABLED required. No staff-account creation or self-clock-in, no automated payroll deductions or payroll-to-profit integration, no full legacy audit. See docs/STAFF_RELEASE.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: integrate approved cash movements into daily cash closing with explicit reconciliation, historical balance reporting, correction/reversal entries and break-even classification. Reconcile inventory purchase expenses to avoid double counting.
-2. Staff: authenticated shop-specific roles, owner-only management, clock-in/out, shifts, payroll, append-only audit records. Authorize server endpoints first, then UI. Test all roles and Android compatibility.
+2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and Android compatibility.
 3. Counter: durable idempotency keys before offline checkout; transactional stock/receipt writes; refund/void reversals and audit trail. No automatic replay of ambiguous failed requests without idempotency. Test real printer hardware; use print/share receipts until hardware support verified.
 4. Android: parity for reporting, staff and finance after APIs stabilize; native UI tests and release signing. No claim that Android already supports new web features.
 5. Inventory: batch expiry, actual stocktake, supplier balances, historical forecast validation and wastage analysis. Add data migrations and safe adjustments.

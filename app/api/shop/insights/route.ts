@@ -29,6 +29,7 @@ const csvValue = (value: string | number) => {
 export async function GET(request: Request) {
   const auth = await authorizeShopRequest(request);
   if (auth instanceof NextResponse) return auth;
+  if(auth.role==="cashier")return NextResponse.json({error:"Manager access required."},{status:403});
   try {
     const url = new URL(request.url);
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());

@@ -12,9 +12,11 @@ import {
   orderItems,
   orders,
   transactions,
+  staffAudit,
 } from "@/db/schema";
 import { starterMenu } from "@/lib/shop-data";
 import { authorizeShopRequest } from "@/lib/shop-auth";
+import { canUseShopAction, type ShopRole } from "@/lib/shop-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -59,9 +61,13 @@ function transactionDate(value: unknown, timeValue?: unknown) {
   return parsed;
 }
 
-async function readShop() {
+async function readShop(role:ShopRole, createdOrderId?:string) {
   const db = getDb();
   let menu = await db.select().from(menuItems).orderBy(menuItems.category, menuItems.name);
+  if(role==="cashier"){
+    const ownOrder=createdOrderId?await db.select().from(orders).where(eq(orders.id,createdOrderId)):[];
+    return {accessRole:role,menu:menu.filter(item=>item.isAvailable),orders:ownOrder.map(order=>({...order,createdAt:order.createdAt.toISOString()})),orderItems:[],transactions:[],closings:[]};
+  }
   if (menu.length === 0) {
     await db.insert(menuItems).values(starterMenu.map((item) => ({ ...item, isAvailable: true }))).onConflictDoNothing();
     menu = await db.select().from(menuItems).orderBy(menuItems.category, menuItems.name);
@@ -73,6 +79,7 @@ async function readShop() {
     db.select().from(dailyClosings).orderBy(desc(dailyClosings.businessDate)).limit(365),
   ]);
   return {
+    accessRole:role,
     menu,
     orders: orderRows.map((order) => ({ ...order, createdAt: order.createdAt.toISOString() })),
     orderItems: orderItemRows,
@@ -88,7 +95,7 @@ export async function GET(request: Request) {
   const authorization = await authorizeShopRequest(request);
   if (authorization instanceof NextResponse) return authorization;
   try {
-    return NextResponse.json(await readShop());
+    return NextResponse.json(await readShop(authorization.role),{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     console.error("Could not load shop data", error);
     return NextResponse.json({ error: "The shop database is unavailable." }, { status: 503 });
@@ -101,6 +108,7 @@ export async function POST(request: Request) {
   try {
     const payload = await request.json() as Record<string, unknown>;
     const kind = cleanText(payload.kind);
+    if(!canUseShopAction(authorization.role,kind))return NextResponse.json({error:"Cashier access is limited to POS checkout."},{status:403});
     const db = getDb();
     let createdOrderId: string | undefined;
 
@@ -156,8 +164,9 @@ export async function POST(request: Request) {
     } else if (kind === "order") {
       const customer = cleanText(payload.customer, "Walk-in") || "Walk-in";
       const paidBy = paymentMode(payload.paymentMode);
-      const createdAt = transactionDate(payload.date, payload.time) ?? new Date();
+      const createdAt = authorization.role==="cashier"?new Date():transactionDate(payload.date, payload.time) ?? new Date();
       const rawLines = Array.isArray(payload.items) ? payload.items : [];
+      if (authorization.role==="cashier" && rawLines.length===0) throw new Error("Cashier orders must contain verified menu items.");
       if (rawLines.length > 100) throw new Error("An order can contain at most 100 different menu lines.");
       const lines = rawLines.map((entry) => {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
@@ -224,6 +233,7 @@ export async function POST(request: Request) {
       // together. Concurrent stock shortages fail the final checks and roll back.
       await db.batch([
         db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt }),
+        ...(authorization.role==="cashier"?[db.insert(staffAudit).values({actorId:authorization.userId,action:"counter-order",targetId:orderId})]:[]),
         db.insert(transactions).values({
           type: "sale", category: "Orders", amount: total,
           note: sql`'Order #' || (select ${orders.orderNo} from ${orders} where ${orders.id} = ${orderId})`,
@@ -387,7 +397,7 @@ export async function POST(request: Request) {
       throw new Error("Unknown shop action.");
     }
 
-    return NextResponse.json({ ...(await readShop()), createdOrderId });
+    return NextResponse.json({ ...(await readShop(authorization.role,createdOrderId)), createdOrderId },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save this entry.";
     console.error("Could not update shop data", error);

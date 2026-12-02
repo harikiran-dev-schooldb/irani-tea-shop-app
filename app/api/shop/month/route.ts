@@ -12,6 +12,7 @@ const headers = { "Cache-Control": "private, no-store" };
 export async function GET(request: Request) {
   const auth = await authorizeShopRequest(request);
   if (auth instanceof NextResponse) return auth;
+  if(auth.role==="cashier")return NextResponse.json({error:"Manager access required."},{status:403});
   const month = new URL(request.url).searchParams.get("month") ?? monthKey(new Date());
   let bounds: ReturnType<typeof monthBounds>;
   try { bounds = monthBounds(month); }

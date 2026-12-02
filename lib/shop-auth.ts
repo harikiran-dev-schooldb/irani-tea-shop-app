@@ -1,10 +1,15 @@
 import { createClerkClient } from "@clerk/backend";
 import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { staffProfiles } from "@/db/schema";
+import { resolveShopRole, type ShopRole } from "@/lib/shop-permissions";
 
 type ShopIdentity = {
   source: "clerk" | "local" | "sites";
   userId: string;
   isOwner?: boolean;
+  role: ShopRole;
 };
 
 function allowedEmails() {
@@ -41,7 +46,7 @@ export async function authorizeShopRequest(
     for (let index = 0; index < expectedSecret.length; index++) {
       mismatch |= expectedSecret.charCodeAt(index) ^ receivedSecret.charCodeAt(index);
     }
-    if (mismatch === 0) return { source: "sites", userId: sitesUserId };
+    if (mismatch === 0) return { source: "sites", userId: sitesUserId, role: "manager" };
   }
 
   const requestHost = new URL(request.url).hostname;
@@ -50,7 +55,7 @@ export async function authorizeShopRequest(
     (requestHost === "localhost" || requestHost === "127.0.0.1") &&
     !request.headers.has("authorization")
   ) {
-    return { source: "local", userId: "local-development", isOwner: true };
+    return { source: "local", userId: "local-development", isOwner: true, role: "owner" };
   }
 
   const secretKey = process.env.CLERK_SECRET_KEY?.trim();
@@ -80,18 +85,23 @@ export async function authorizeShopRequest(
     const permittedBySchoolDb =
       allowedSchoolDbSlugs().has(schoolSlug.toLowerCase()) &&
       SCHOOL_ADMIN_ROLES.has(role);
-    const permitted = permittedByEmail || permittedBySchoolDb;
-    if (!permitted) {
-      return NextResponse.json(
-        { error: "This account is not authorised for the shop." },
-        { status: 403 },
-      );
-    }
-    // Financial ownership is explicit, not inferred from SchoolDB admin roles.
+    const legacyAllowed = permittedByEmail || permittedBySchoolDb;
     const ownerIds = new Set((process.env.SHOP_OWNER_USER_IDS ?? "").split(",").map(value=>value.trim()).filter(Boolean));
     const ownerEmails = new Set((process.env.SHOP_OWNER_EMAILS ?? "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean));
-    const isOwner = ownerIds.has(userId) || user.emailAddresses.some(entry=>entry.verification?.status==="verified" && ownerEmails.has(entry.emailAddress.toLowerCase()));
-    return { source: "clerk", userId, isOwner };
+    const explicitOwner = ownerIds.has(userId) || user.emailAddresses.some(entry=>entry.verification?.status==="verified" && ownerEmails.has(entry.emailAddress.toLowerCase()));
+    const staffEnabled = process.env.SHOP_STAFF_ACCESS_ENABLED === "true";
+    let staff: {role:string;active:boolean}|undefined;
+    if(staffEnabled && !(legacyAllowed&&explicitOwner)){
+      try{
+        [staff]=await getDb().select({role:staffProfiles.role,active:staffProfiles.active}).from(staffProfiles).where(eq(staffProfiles.clerkUserId,userId)).limit(1);
+      }catch(error){
+        console.error("Staff authorization unavailable",error);
+        return NextResponse.json({error:"Staff authorization is unavailable."},{status:503});
+      }
+    }
+    const shopRole=resolveShopRole({legacyAllowed,explicitOwner,staffEnabled,staff});
+    if(!shopRole)return NextResponse.json({error:"This account is not authorised for the shop."},{status:403});
+    return {source:"clerk",userId,isOwner:shopRole==="owner",role:shopRole};
   } catch (error) {
     console.error("Could not authenticate shop request", error);
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });

@@ -234,3 +234,60 @@ export const supplierPayments = pgTable("supplier_payments", {
   check("supplier_payment_amount_positive",sql`${t.amountPaise} > 0`),
   check("supplier_payment_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
 ]);
+
+export const staffProfiles = pgTable("staff_profiles", {
+  id: uuid("id").primaryKey(),
+  name: text("name").notNull(),
+  clerkUserId: text("clerk_user_id"),
+  role: text("role").notNull().default("employee"),
+  active: boolean("active").notNull().default(true),
+  monthlySalaryPaise: integer("monthly_salary_paise").notNull().default(0),
+  shiftStart: text("shift_start").notNull().default("04:30"),
+  shiftEnd: text("shift_end").notNull().default("11:00"),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  uniqueIndex("staff_profiles_clerk_unique").on(t.clerkUserId),
+  check("staff_role_valid",sql`${t.role} in ('employee','cashier')`),
+  check("staff_salary_nonnegative",sql`${t.monthlySalaryPaise} >= 0`),
+  check("staff_shift_valid",sql`${t.shiftStart} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.shiftEnd} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.shiftStart} <> ${t.shiftEnd}`),
+]);
+
+export const staffAttendance = pgTable("staff_attendance", {
+  id: uuid("id").primaryKey(),
+  staffId: uuid("staff_id").notNull().references(()=>staffProfiles.id,{onDelete:"restrict"}),
+  businessDate: date("business_date").notNull(),
+  checkIn: timestamp("check_in",{withTimezone:true}).notNull(),
+  checkOut: timestamp("check_out",{withTimezone:true}),
+  recordedBy: text("recorded_by").notNull(),
+},t=>[
+  index("staff_attendance_date_idx").on(t.businessDate),
+  uniqueIndex("staff_attendance_open_unique").on(t.staffId).where(sql`${t.checkOut} is null`),
+  check("staff_attendance_time_valid",sql`${t.checkOut} is null or ${t.checkOut} > ${t.checkIn}`),
+]);
+
+export const staffPayroll = pgTable("staff_payroll", {
+  id: uuid("id").primaryKey(),
+  staffId: uuid("staff_id").notNull().references(()=>staffProfiles.id,{onDelete:"restrict"}),
+  kind: text("kind").notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  payMonth: text("pay_month").notNull(),
+  businessDate: date("business_date").notNull(),
+  paymentMode: text("payment_mode").notNull(),
+  note: text("note").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  index("staff_payroll_month_idx").on(t.payMonth),
+  check("staff_payroll_kind_valid",sql`${t.kind} in ('salary','advance')`),
+  check("staff_payroll_amount_positive",sql`${t.amountPaise} > 0`),
+  check("staff_payroll_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+  check("staff_payroll_month_valid",sql`${t.payMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+]);
+
+export const staffAudit = pgTable("staff_audit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorId: text("actor_id").notNull(),
+  action: text("action").notNull(),
+  targetId: text("target_id").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("staff_audit_created_idx").on(t.createdAt)]);

@@ -47,6 +47,7 @@ function errorResponse(error: unknown) {
 export async function GET(request: Request) {
   const auth = await authorizeShopRequest(request);
   if (auth instanceof NextResponse) return auth;
+  if(auth.role==="cashier")return NextResponse.json({error:"Manager access required."},{status:403});
   try {
     return NextResponse.json(await readInventory(), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -58,6 +59,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await authorizeShopRequest(request);
   if (auth instanceof NextResponse) return auth;
+  if(auth.role==="cashier")return NextResponse.json({error:"Manager access required."},{status:403});
   try {
     const value = await request.json() as Record<string, unknown>;
     const action = textValue(value.kind);
