@@ -1,6 +1,8 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
+import { checkoutIntent, checkoutFingerprint } from "@/lib/pos-checkout";
+import { completeOnlineOrderQuery, assertOnlineOrderLink } from "@/lib/online-completion";
 
 import { getDb } from "@/db";
 import {
@@ -12,9 +14,15 @@ import {
   orderItems,
   orders,
   transactions,
+  staffAudit,
+  checkoutRequests,
+  orderRefunds,
+  onlineOrders,
 } from "@/db/schema";
 import { starterMenu } from "@/lib/shop-data";
 import { authorizeShopRequest } from "@/lib/shop-auth";
+import { businessDateKey } from "@/lib/monthly-report";
+import { canUseShopAction, type ShopRole } from "@/lib/shop-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -59,20 +67,25 @@ function transactionDate(value: unknown, timeValue?: unknown) {
   return parsed;
 }
 
-async function readShop() {
+async function readShop(role:ShopRole, createdOrderId?:string) {
   const db = getDb();
   let menu = await db.select().from(menuItems).orderBy(menuItems.category, menuItems.name);
+  if(role==="cashier"){
+    const ownOrder=createdOrderId?await db.select().from(orders).where(eq(orders.id,createdOrderId)):[];
+    return {accessRole:role,menu:menu.filter(item=>item.isAvailable),orders:ownOrder.map(order=>({...order,createdAt:order.createdAt.toISOString()})),orderItems:[],transactions:[],closings:[]};
+  }
   if (menu.length === 0) {
     await db.insert(menuItems).values(starterMenu.map((item) => ({ ...item, isAvailable: true }))).onConflictDoNothing();
     menu = await db.select().from(menuItems).orderBy(menuItems.category, menuItems.name);
   }
   const [orderRows, orderItemRows, transactionRows, closingRows] = await Promise.all([
-    db.select().from(orders).orderBy(desc(orders.createdAt)).limit(250),
+    db.select({...getTableColumns(orders),refunded:sql<boolean>`exists(select 1 from order_refunds r where r.order_id=${orders.id})`,protectedReceipt:sql<boolean>`exists(select 1 from checkout_requests c where c.order_id=${orders.id})`}).from(orders).orderBy(desc(orders.createdAt)).limit(250),
     db.select().from(orderItems).limit(1000),
     db.select().from(transactions).orderBy(desc(transactions.createdAt)).limit(500),
     db.select().from(dailyClosings).orderBy(desc(dailyClosings.businessDate)).limit(365),
   ]);
   return {
+    accessRole:role,
     menu,
     orders: orderRows.map((order) => ({ ...order, createdAt: order.createdAt.toISOString() })),
     orderItems: orderItemRows,
@@ -88,7 +101,7 @@ export async function GET(request: Request) {
   const authorization = await authorizeShopRequest(request);
   if (authorization instanceof NextResponse) return authorization;
   try {
-    return NextResponse.json(await readShop());
+    return NextResponse.json({...await readShop(authorization.role),actorId:authorization.userId},{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     console.error("Could not load shop data", error);
     return NextResponse.json({ error: "The shop database is unavailable." }, { status: 503 });
@@ -101,9 +114,20 @@ export async function POST(request: Request) {
   try {
     const payload = await request.json() as Record<string, unknown>;
     const kind = cleanText(payload.kind);
+    if(payload.expectedActorId!==undefined&&payload.expectedActorId!==authorization.userId)return NextResponse.json({error:"Checkout belongs to another account. Sign in with the original account."},{status:403});
+    if(!canUseShopAction(authorization.role,kind))return NextResponse.json({error:"Cashier access is limited to POS checkout."},{status:403});
     const db = getDb();
     let createdOrderId: string | undefined;
 
+    if(["order-update","order-delete","transaction-update","transaction-delete"].includes(kind)){
+      const targetId=cleanText(payload.id);
+      const linked=kind.startsWith("transaction-")?(await db.select({orderId:transactions.orderId}).from(transactions).where(eq(transactions.id,targetId)))[0]?.orderId:targetId;
+      if(linked){
+        const [protectedOrder]=await db.select({id:checkoutRequests.id}).from(checkoutRequests).where(eq(checkoutRequests.orderId,linked)).limit(1);
+        const [onlineLinked]=await db.select({id:onlineOrders.id}).from(onlineOrders).where(eq(onlineOrders.posOrderId,linked)).limit(1);
+        if(protectedOrder||onlineLinked)return NextResponse.json({error:"Confirmed POS receipts cannot be edited or deleted. Use the owner refund workflow."},{status:409});
+      }
+    }
     if (kind === "menu") {
       const name = cleanText(payload.name);
       const category = cleanText(payload.category);
@@ -153,11 +177,40 @@ export async function POST(request: Request) {
         paymentMode: type === "sale" ? paymentMode(payload.paymentMode) : "cash",
         createdAt: transactionDate(payload.date, payload.time),
       });
-    } else if (kind === "order") {
-      const customer = cleanText(payload.customer, "Walk-in") || "Walk-in";
+    } else if (kind === "order" || kind === "online-order-complete") {
+      let online: typeof onlineOrders.$inferSelect | undefined;
+      if(kind==="online-order-complete"){
+        if(authorization.role==="cashier")return NextResponse.json({error:"Manager access required."},{status:403});
+        const id=cleanText(payload.id);
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw new Error("Invalid online order.");
+        [online]=await db.select().from(onlineOrders).where(eq(onlineOrders.id,id));
+        if(!online)throw new Error("Online order not found.");
+        if(payload.paymentMode!=="cash"&&payload.paymentMode!=="online")throw new Error("Confirm payment received.");
+        if(online.status==="completed"&&online.posOrderId){
+          const [receipt]=await db.select().from(checkoutRequests).where(eq(checkoutRequests.orderId,online.posOrderId));
+          if(receipt&&receipt.receipt.paymentMode!==payload.paymentMode)return NextResponse.json({error:"Order already recorded with another payment mode."},{status:409});
+          return NextResponse.json({createdOrderId:online.posOrderId,...(receipt?{checkoutReceipt:receipt.receipt}:{})},{headers:{"Cache-Control":"private, no-store"}});
+        }
+        if(online.status!==(online.fulfillment==="delivery"?"out_for_delivery":"ready")||online.posOrderId)throw new Error("Order is not ready for payment.");
+        payload.requestId=online.id;payload.items=online.lines;payload.total=online.total;payload.itemCount=online.lines.reduce((sum,line)=>sum+line.quantity,0);
+      }
+      const intent=payload.requestId===undefined?null:checkoutIntent(payload);
+      const fingerprint=intent?createHash("sha256").update(checkoutFingerprint(intent)).digest("hex"):null;
+      if(authorization.role==="cashier"&&!intent)return NextResponse.json({error:"Update the counter app before checkout."},{status:400});
+      const acknowledge=async()=>{
+        if(!intent)return null;
+        const [record]=await db.select().from(checkoutRequests).where(eq(checkoutRequests.id,intent.requestId));
+        if(!record)return null;
+        if(online){const [linked]=await db.select({posOrderId:onlineOrders.posOrderId,status:onlineOrders.status}).from(onlineOrders).where(eq(onlineOrders.id,online.id));if(linked?.status!=="completed"||linked.posOrderId!==record.orderId)return NextResponse.json({error:"Checkout ID collision. Contact the owner."},{status:409});}
+        if((!online&&record.actorId!==authorization.userId)||record.fingerprint!==fingerprint)return NextResponse.json({error:"Checkout ID is already in use. Do not create another sale."},{status:409});
+        return NextResponse.json({createdOrderId:record.orderId,checkoutReceipt:record.receipt},{headers:{"Cache-Control":"private, no-store"}});
+      };
+      const prior=await acknowledge();if(prior)return prior;
+      const customer = online?"Online pickup / delivery":intent?"Walk-in":cleanText(payload.customer, "Walk-in") || "Walk-in";
       const paidBy = paymentMode(payload.paymentMode);
-      const createdAt = transactionDate(payload.date, payload.time) ?? new Date();
-      const rawLines = Array.isArray(payload.items) ? payload.items : [];
+      const createdAt = intent||authorization.role==="cashier"?new Date():transactionDate(payload.date, payload.time) ?? new Date();
+      const rawLines = intent?intent.items:Array.isArray(payload.items) ? payload.items : [];
+      if (authorization.role==="cashier" && rawLines.length===0) throw new Error("Cashier orders must contain verified menu items.");
       if (rawLines.length > 100) throw new Error("An order can contain at most 100 different menu lines.");
       const lines = rawLines.map((entry) => {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
@@ -191,7 +244,8 @@ export async function POST(request: Request) {
       const itemCount = positiveNumber(payload.itemCount, "Item count");
       if (verifiedLines.length) {
         const actualCount = verifiedLines.reduce((sum, line) => sum + line.quantity, 0);
-        const actualTotal = verifiedLines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
+        const actualTotal = verifiedLines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)+(online?.deliveryFee??0);
+        if(online&&verifiedLines.some(line=>online!.lines.find(item=>item.id===line.menuItemId)?.unitPrice!==line.unitPrice))throw new Error("Menu price changed. Resolve with customer before completion.");
         if (itemCount !== actualCount || total !== actualTotal) {
           throw new Error("The menu price or item quantity changed. Refresh your order and try again.");
         }
@@ -222,10 +276,12 @@ export async function POST(request: Request) {
       const orderId = randomUUID();
       // Neon HTTP batch is atomic: order, payment, items, and inventory succeed
       // together. Concurrent stock shortages fail the final checks and roll back.
-      await db.batch([
-        db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt }),
+      try { await db.batch([
+        db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt,...(online?{status:"completed" as const}:{}) }),
+        ...(online?[db.execute(completeOnlineOrderQuery(online.id,online.status,orderId)),db.execute(assertOnlineOrderLink(online.id,orderId)),db.insert(staffAudit).values({actorId:authorization.userId,action:"online-order-complete",targetId:online.id})]:[]),
+        ...(authorization.role==="cashier"?[db.insert(staffAudit).values({actorId:authorization.userId,action:"counter-order",targetId:orderId})]:[]),
         db.insert(transactions).values({
-          type: "sale", category: "Orders", amount: total,
+          type: "sale", category: online?"Online orders":"Orders", amount: total,
           note: sql`'Order #' || (select ${orders.orderNo} from ${orders} where ${orders.id} = ${orderId})`,
           paymentMode: paidBy, orderId, createdAt,
         }),
@@ -265,9 +321,20 @@ export async function POST(request: Request) {
             where ${ingredients.id} = ${ingredientId} and ${ingredients.stockQty} >= 0
           ) then 1 else 0 end) as ingredient_stock_valid`),
         ),
-      ]);
+        ...(intent?[db.insert(checkoutRequests).values({
+          id:intent.requestId,actorId:authorization.userId,fingerprint:fingerprint!,orderId,
+          receipt:sql`jsonb_build_object('orderNo',(select order_no from orders where id=${orderId}::uuid),'createdAt',${createdAt.toISOString()}::text,'paymentMode',${paidBy}::text,'total',${total}::integer,'items',${JSON.stringify([...verifiedLines.map(line=>({name:line.name,quantity:line.quantity,price:line.unitPrice})),...(online&&online.deliveryFee>0?[{name:"Delivery fee",quantity:1,price:online.deliveryFee}]:[])])}::jsonb)`,
+        })]:[]),
+      ]); } catch(error) {
+        // The unique request record is part of the same atomic batch. Any
+        // competing duplicate batch rolls back its sale and stock changes.
+        const replay=await acknowledge();if(replay)return replay;throw error;
+      }
+      if(intent){const replay=await acknowledge();if(replay)return replay;throw new Error("Checkout saved but confirmation unavailable. Retry the same request.");}
       createdOrderId = orderId;
     } else if (kind === "order-status") {
+      const [refunded]=await db.select({id:orderRefunds.id}).from(orderRefunds).where(eq(orderRefunds.orderId,cleanText(payload.id))).limit(1);
+      if(refunded)return NextResponse.json({error:"Refunded orders cannot be advanced."},{status:409});
       const status = cleanText(payload.status);
       if (!(["preparing", "ready", "completed"] as string[]).includes(status)) throw new Error("Invalid order status.");
       await db.update(orders).set({ status: status as "preparing" | "ready" | "completed" }).where(eq(orders.id, cleanText(payload.id)));
@@ -361,11 +428,16 @@ export async function POST(request: Request) {
         db.delete(orders).where(eq(orders.id, id)),
       ]);
     } else if (kind === "daily-closing") {
+      if(authorization.role==="owner")return NextResponse.json({error:"Use Integrated accounting for owner cash closing."},{status:409});
       const businessDate = cleanText(payload.businessDate);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(businessDate))
         throw new Error("Choose a valid closing date.");
       const openingCash = nonNegativeNumber(payload.openingCash, "Opening cash");
-      const expectedCash = Number(payload.expectedCash);
+      const start=new Date(businessDate+"T00:00:00+05:30");
+      if(!Number.isFinite(start.getTime())||businessDateKey(start)!==businessDate)throw new Error("Choose a valid closing date.");
+      const end=new Date(start.getTime()+86400000);
+      const [cash]=await db.select({net:sql<string>`coalesce(sum(case when ${transactions.type}='sale' and ${transactions.paymentMode}<>'online' then ${transactions.amount} when ${transactions.type}='expense' then -${transactions.amount} else 0 end),0)`}).from(transactions).where(sql`${transactions.createdAt}>=${start.toISOString()}::timestamptz and ${transactions.createdAt}<${end.toISOString()}::timestamptz`);
+      const expectedCash=openingCash+Number(cash?.net??0);
       const actualCash = nonNegativeNumber(payload.actualCash, "Actual cash");
       if (!Number.isFinite(expectedCash)) throw new Error("Expected cash is invalid.");
       const values = {
@@ -387,7 +459,7 @@ export async function POST(request: Request) {
       throw new Error("Unknown shop action.");
     }
 
-    return NextResponse.json({ ...(await readShop()), createdOrderId });
+    return NextResponse.json({ ...(await readShop(authorization.role,createdOrderId)), actorId:authorization.userId, createdOrderId },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save this entry.";
     console.error("Could not update shop data", error);

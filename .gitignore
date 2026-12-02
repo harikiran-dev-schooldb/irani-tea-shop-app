@@ -22,16 +22,9 @@
 .DS_Store
 *.pem
 
-# Android
-/android/.gradle/
-/android/.kotlin/
-/android/.idea/
-/android/local.properties
-/android/**/build/
-/android/keystore.properties
-/android/.version-code
-/android/app/*.jks
-/android/app/*.keystore
+# Local signing keys and retired build artifacts (never commit)
+*.jks
+*.keystore
 *.iml
 *.aab
 *.apk

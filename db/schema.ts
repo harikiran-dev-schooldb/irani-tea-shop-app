@@ -1,9 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  bigint,
+  check,
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgSequence,
   pgTable,
@@ -180,3 +183,198 @@ export const ingredientMovements = pgTable(
     index("ingredient_movements_created_at_idx").on(table.createdAt),
   ],
 );
+
+/** Owner capital movements are not operating sales or expenses. */
+export const capitalMovements = pgTable("capital_movements", {
+  id: uuid("id").primaryKey(),
+  kind: text("kind").notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  paymentMode: text("payment_mode").notNull(),
+  businessDate: date("business_date").notNull(),
+  note: text("note").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at", {withTimezone:true}).notNull().defaultNow(),
+}, t=>[
+  index("capital_movements_date_idx").on(t.businessDate),
+  check("capital_kind_valid",sql`${t.kind} in ('investment','withdrawal')`),
+  check("capital_amount_positive",sql`${t.amountPaise} > 0`),
+  check("capital_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+]);
+
+/** One payable per explicitly registered ingredient purchase; no inferred debt. */
+export const supplierInvoices = pgTable("supplier_invoices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  purchaseId: uuid("purchase_id").notNull().references(()=>ingredientPurchases.id,{onDelete:"restrict"}),
+  supplier: text("supplier").notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  paidPaise: integer("paid_paise").notNull().default(0),
+  invoiceDate: date("invoice_date").notNull(),
+  dueDate: date("due_date"),
+  reference: text("reference").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  uniqueIndex("supplier_invoices_purchase_unique").on(t.purchaseId),
+  index("supplier_invoices_due_idx").on(t.dueDate),
+  check("supplier_invoice_amount_positive",sql`${t.amountPaise} > 0`),
+  check("supplier_invoice_paid_range",sql`${t.paidPaise} >= 0 and ${t.paidPaise} <= ${t.amountPaise}`),
+  check("supplier_invoice_due_valid",sql`${t.dueDate} is null or ${t.dueDate} >= ${t.invoiceDate}`),
+]);
+
+export const supplierPayments = pgTable("supplier_payments", {
+  id: uuid("id").primaryKey(),
+  invoiceId: uuid("invoice_id").notNull().references(()=>supplierInvoices.id,{onDelete:"restrict"}),
+  amountPaise: integer("amount_paise").notNull(),
+  paymentMode: text("payment_mode").notNull(),
+  businessDate: date("business_date").notNull(),
+  note: text("note").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  index("supplier_payments_invoice_idx").on(t.invoiceId),
+  index("supplier_payments_date_idx").on(t.businessDate),
+  check("supplier_payment_amount_positive",sql`${t.amountPaise} > 0`),
+  check("supplier_payment_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+]);
+
+export const staffProfiles = pgTable("staff_profiles", {
+  id: uuid("id").primaryKey(),
+  name: text("name").notNull(),
+  clerkUserId: text("clerk_user_id"),
+  role: text("role").notNull().default("employee"),
+  active: boolean("active").notNull().default(true),
+  monthlySalaryPaise: integer("monthly_salary_paise").notNull().default(0),
+  shiftStart: text("shift_start").notNull().default("04:30"),
+  shiftEnd: text("shift_end").notNull().default("11:00"),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  uniqueIndex("staff_profiles_clerk_unique").on(t.clerkUserId),
+  check("staff_role_valid",sql`${t.role} in ('employee','cashier')`),
+  check("staff_salary_nonnegative",sql`${t.monthlySalaryPaise} >= 0`),
+  check("staff_shift_valid",sql`${t.shiftStart} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.shiftEnd} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.shiftStart} <> ${t.shiftEnd}`),
+]);
+
+export const staffAttendance = pgTable("staff_attendance", {
+  id: uuid("id").primaryKey(),
+  staffId: uuid("staff_id").notNull().references(()=>staffProfiles.id,{onDelete:"restrict"}),
+  businessDate: date("business_date").notNull(),
+  checkIn: timestamp("check_in",{withTimezone:true}).notNull(),
+  checkOut: timestamp("check_out",{withTimezone:true}),
+  recordedBy: text("recorded_by").notNull(),
+},t=>[
+  index("staff_attendance_date_idx").on(t.businessDate),
+  uniqueIndex("staff_attendance_open_unique").on(t.staffId).where(sql`${t.checkOut} is null`),
+  check("staff_attendance_time_valid",sql`${t.checkOut} is null or ${t.checkOut} > ${t.checkIn}`),
+]);
+
+export const staffPayroll = pgTable("staff_payroll", {
+  id: uuid("id").primaryKey(),
+  staffId: uuid("staff_id").notNull().references(()=>staffProfiles.id,{onDelete:"restrict"}),
+  kind: text("kind").notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  payMonth: text("pay_month").notNull(),
+  businessDate: date("business_date").notNull(),
+  paymentMode: text("payment_mode").notNull(),
+  note: text("note").notNull().default(""),
+  recordedBy: text("recorded_by").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  index("staff_payroll_month_idx").on(t.payMonth),
+  check("staff_payroll_kind_valid",sql`${t.kind} in ('salary','advance')`),
+  check("staff_payroll_amount_positive",sql`${t.amountPaise} > 0`),
+  check("staff_payroll_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+  check("staff_payroll_month_valid",sql`${t.payMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+]);
+
+export const staffAudit = pgTable("staff_audit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorId: text("actor_id").notNull(),
+  action: text("action").notNull(),
+  targetId: text("target_id").notNull(),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("staff_audit_created_idx").on(t.createdAt)]);
+
+/** Immutable checkout acknowledgement. No cascading FK: a retry must never
+ * create another order even if a historical order is removed. */
+export const checkoutRequests = pgTable("checkout_requests",{
+  id:uuid("id").primaryKey(),
+  actorId:text("actor_id").notNull(),
+  fingerprint:text("fingerprint").notNull(),
+  orderId:uuid("order_id").notNull(),
+  receipt:jsonb("receipt").notNull().$type<import("../lib/pos-checkout").CheckoutReceipt>(),
+  createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[uniqueIndex("checkout_requests_order_unique").on(t.orderId)]);
+
+export const orderRefunds=pgTable("order_refunds",{
+  id:uuid("id").primaryKey(),
+  orderId:uuid("order_id").notNull().references(()=>orders.id,{onDelete:"restrict"}),
+  originalTransactionId:uuid("original_transaction_id").notNull().references(()=>transactions.id,{onDelete:"restrict"}),
+  amount:integer("amount").notNull(),
+  paymentMode:text("payment_mode").notNull(),
+  reason:text("reason").notNull(),
+  reference:text("reference").notNull().default(""),
+  restocked:boolean("restocked").notNull().default(false),
+  actorId:text("actor_id").notNull(),
+  createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  uniqueIndex("order_refunds_order_unique").on(t.orderId),
+  index("order_refunds_created_idx").on(t.createdAt),
+  check("order_refunds_amount_positive",sql`${t.amount}>0`),
+  check("order_refunds_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+]);
+
+/** Owner cash reconciliation. Historical integer-rupee POS closings are preserved. */
+export const accountingClosings=pgTable("accounting_closings",{
+ businessDate:date("business_date").primaryKey(),
+ openingPaise:bigint("opening_paise",{mode:"number"}).notNull(),
+ cashMovementPaise:bigint("cash_movement_paise",{mode:"number"}).notNull(),
+ expectedPaise:bigint("expected_paise",{mode:"number"}).notNull(),
+ actualPaise:bigint("actual_paise",{mode:"number"}).notNull(),
+ differencePaise:bigint("difference_paise",{mode:"number"}).notNull(),
+ recordedBy:text("recorded_by").notNull(),
+ closedAt:timestamp("closed_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+ check("accounting_closing_amounts_valid",sql`${t.openingPaise}>=0 and ${t.actualPaise}>=0`),
+ check("accounting_closing_expected_valid",sql`${t.expectedPaise}=${t.openingPaise}+${t.cashMovementPaise} and ${t.differencePaise}=${t.actualPaise}-${t.expectedPaise}`),
+]);
+
+export const loyaltyMembers=pgTable("loyalty_members",{
+ id:uuid("id").primaryKey(),code:text("code").notNull(),nickname:text("nickname").notNull().default(""),
+ active:boolean("active").notNull().default(true),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[uniqueIndex("loyalty_members_code_unique").on(t.code),check("loyalty_code_valid",sql`${t.code} ~ '^[A-F0-9]{12}$'`)]);
+export const loyaltyClaims=pgTable("loyalty_claims",{
+ orderId:uuid("order_id").primaryKey().references(()=>orders.id,{onDelete:"restrict"}),
+ memberId:uuid("member_id").notNull().references(()=>loyaltyMembers.id,{onDelete:"restrict"}),
+ points:integer("points").notNull(),actorId:text("actor_id").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("loyalty_claims_member_idx").on(t.memberId),check("loyalty_claim_points_valid",sql`${t.points}>0`)]);
+export const loyaltyRewards=pgTable("loyalty_rewards",{
+ id:uuid("id").primaryKey(),memberId:uuid("member_id").notNull().references(()=>loyaltyMembers.id,{onDelete:"restrict"}),
+ menuItemId:uuid("menu_item_id").references(()=>menuItems.id,{onDelete:"set null"}),itemName:text("item_name").notNull(),
+ points:integer("points").notNull(),actorId:text("actor_id").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("loyalty_rewards_member_idx").on(t.memberId),check("loyalty_reward_points_valid",sql`${t.points}=10`)]);
+
+type OnlineLine = { id: string; name: string; quantity: number; unitPrice: number };
+export const onlineOrders = pgTable("online_orders", {
+  id: uuid("id").primaryKey(),
+  customer: text("customer").notNull(),
+  phone: text("phone").notNull(),
+  address: text("address").notNull().default(""),
+  fulfillment: text("fulfillment").notNull(),
+  status: text("status").notNull().default("pending"),
+  lines: jsonb("lines").$type<OnlineLine[]>().notNull(),
+  subtotal: integer("subtotal").notNull(),
+  deliveryFee: integer("delivery_fee").notNull().default(0),
+  total: integer("total").notNull(),
+  posOrderId: uuid("pos_order_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("online_orders_created_idx").on(table.createdAt),
+  uniqueIndex("online_orders_active_phone_idx").on(table.phone).where(sql`status in ('pending','accepted','preparing','ready','out_for_delivery')`),
+]);
+
+export const onlineRateLimits = pgTable("online_rate_limits", {
+  key: text("key").primaryKey(),
+  bucket: integer("bucket").notNull(),
+  hits: integer("hits").notNull().default(1),
+});

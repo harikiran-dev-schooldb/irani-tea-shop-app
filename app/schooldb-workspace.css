@@ -219,3 +219,11 @@ body::before { display: none; }
     .app-shell .monthly-picker label { width: 100%; }
   }
 }
+
+.app-shell .analytics-hub .monthly-table th:first-child{white-space:normal;min-width:130px}
+.app-shell .analytics-hub .biz-stat strong{overflow-wrap:anywhere}
+.app-shell .analytics-hub .biz-heading{flex-wrap:wrap}
+.app-shell .analytics-hub .monthly-chart-day{min-width:24px}
+
+.receipt-paper-option{display:flex;align-items:center;gap:8px;font-size:12px}.receipt-paper-option select{min-width:78px}
+@media print{.receipt-modal.receipt-paper-58{width:54mm!important;max-width:54mm!important;padding:2mm!important}.receipt-modal.receipt-paper-80{width:76mm!important;max-width:76mm!important;padding:2mm!important}.receipt-paper-option{display:none!important}}

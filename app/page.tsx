@@ -47,7 +47,17 @@ import ShopCommandMenu from "@/components/ShopCommandMenu";
 import BusinessHub from "@/components/BusinessHub";
 import PwaUpdateNotice from "@/components/PwaUpdateNotice";
 import MonthlyReport, { MonthPicker } from "@/components/MonthlyReport";
-import { businessDateKey, monthKey, monthLabel, monthlySummary, scopeMonth } from "@/lib/monthly-report";
+import { businessDateKey, monthKey, monthLabel, monthlySummary } from "@/lib/monthly-report";
+import MonthReportGate from "@/components/MonthReportGate";
+import AnalyticsHub from "@/components/AnalyticsHub";
+import FinanceHub from "@/components/FinanceHub";
+import StaffHub from "@/components/StaffHub";
+import RefundHub from "@/components/RefundHub";
+import AccountingHub from "@/components/AccountingHub";
+import LoyaltyHub from "@/components/LoyaltyHub";
+import OnlineInbox from "@/components/OnlineInbox";
+import { canUseView } from "@/lib/shop-permissions";
+import { readPending, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
   DailyClosing,
   MenuItem,
@@ -76,7 +86,14 @@ type View =
   | "storefront"
   | "inventory"
   | "profit"
-  | "monthly";
+  | "monthly"
+  | "analytics"
+  | "finance"
+  | "staff"
+  | "refunds"
+  | "accounting"
+  | "loyalty"
+  | "online";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -98,6 +115,13 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "menu", label: "Menu", icon: BookOpen },
   { id: "cashflow", label: "Sales report", icon: WalletCards },
   { id: "monthly", label: "Monthly report", icon: CalendarDays },
+  { id: "analytics", label: "Business analytics", icon: BarChart3 },
+  { id: "finance", label: "Owner finance", icon: WalletCards },
+  { id: "staff", label: "Staff management", icon: UserRound },
+  { id: "refunds", label: "Refunds", icon: ReceiptIndianRupee },
+  { id: "accounting", label: "Integrated accounting", icon: WalletCards },
+  { id: "loyalty", label: "Customer loyalty", icon: UserRound },
+  { id: "online", label: "Online orders", icon: ShoppingBag },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -150,7 +174,7 @@ function writePreference(key: string, value: string) {
 function removePreference(key: string) {
   try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
 }
-const storageKey = "irani-tea-shop-data-v2";
+const storageKey = "irani-tea-shop-menu-v3";
 const starterMenu: MenuItem[] = [
   {
     id: "irani-tea",
@@ -267,7 +291,7 @@ function ShopManager() {
   const { getToken } = useAuth();
   const { signOut } = useClerk();
   const { user } = useUser();
-  const [view, setCurrentView] = useState<View>("dashboard");
+  const [requestedView, setCurrentView] = useState<View>("dashboard");
   const setView = useCallback((next: View) => {
     setCurrentView(next);
     const url = new URL(window.location.href);
@@ -277,6 +301,8 @@ function ShopManager() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   const [data, setData] = useState<ShopData>(starterData);
+  const visibleNav=nav.filter(item=>canUseView(data.accessRole,item.id));
+  const view:View=canUseView(data.accessRole,requestedView)?requestedView:data.accessRole==="cashier"?"storefront":"dashboard";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState<
@@ -307,13 +333,13 @@ function ShopManager() {
     null,
   );
   const [signingOut, setSigningOut] = useState(false);
-  const cacheKey = user?.id ? `${storageKey}:${user.id}` : null;
+  const userId=user?.id;
+  const cacheKey = userId ? `${storageKey}:${userId}` : null;
+  const pendingCheckoutKey=userId?`irani-pos-pending-v1:${userId}`:null;
   const ownerName =
     user?.fullName || user?.primaryEmailAddress?.emailAddress || "Shop staff";
   const ownerRole =
-    typeof user?.publicMetadata.role === "string"
-      ? user.publicMetadata.role.replaceAll("_", " ").toLowerCase()
-      : "Authorised staff";
+    data.accessRole ?? "Verifying access";
 
   const loadData = useCallback(async () => {
     try {
@@ -333,7 +359,7 @@ function ShopManager() {
       }
       const fresh = normalizeData((await response.json()) as ShopData);
       setData(fresh);
-      if (cacheKey) writePreference(cacheKey, JSON.stringify(fresh));
+      if (cacheKey) { removePreference(`irani-tea-shop-data-v2:${userId}`); writePreference(cacheKey, JSON.stringify({ ...starterData, menu:fresh.menu })); }
       setSyncState("synced");
       setError("");
     } catch (loadError) {
@@ -343,13 +369,14 @@ function ShopManager() {
       ) {
         if (cacheKey) removePreference(cacheKey);
         setData(starterData);
-        setSyncState("synced");
+        setSyncState("local");
         setError(loadError.message);
         return;
       }
       const saved = cacheKey ? readPreference(cacheKey) : null;
       try {
-        setData(saved ? normalizeData(JSON.parse(saved) as ShopData) : starterData);
+        const cached=saved?normalizeData(JSON.parse(saved) as ShopData):starterData;
+        setData({...starterData,menu:cached.menu});
       } catch {
         if (cacheKey) removePreference(cacheKey);
         setData(starterData);
@@ -358,15 +385,15 @@ function ShopManager() {
       setSyncState(state);
       setError(
         state === "offline"
-          ? "You’re offline. Showing the latest saved shop data; editing will resume when the connection returns."
+          ? "You’re offline. Reconnect to verify your access before viewing records or editing."
           : loadError instanceof Error
-            ? `${loadError.message} Showing the latest saved shop data.`
-            : "Could not load shop data. Showing the latest saved copy.",
+            ? `${loadError.message} Reconnect to verify your access.`
+            : "Could not load shop data. Reconnect to verify your access.",
       );
     } finally {
       setLoading(false);
     }
-  }, [getToken, cacheKey]);
+  }, [getToken, cacheKey,userId]);
 
   const handleSignOut = useCallback(async () => {
     if (signingOut) return;
@@ -480,9 +507,15 @@ function ShopManager() {
     const result = (await response.json()) as ShopData & { error?: string };
     if (!response.ok)
       throw new Error(result.error || "Could not save this entry.");
+    if(result.checkoutReceipt){
+      // Acknowledgement is independent of the larger shop snapshot. A failed
+      // refresh must not turn a successful sale into a retry with a new ID.
+      void loadData();
+      return {...data,createdOrderId:result.createdOrderId,checkoutReceipt:result.checkoutReceipt};
+    }
     const normalized = normalizeData(result);
     setData(normalized);
-    if (cacheKey) writePreference(cacheKey, JSON.stringify(normalized));
+    if (cacheKey) writePreference(cacheKey, JSON.stringify({...starterData,menu:normalized.menu}));
     setSyncState("synced");
     return { ...normalized, createdOrderId: result.createdOrderId };
   }
@@ -541,10 +574,8 @@ function ShopManager() {
     .filter((item) => item.type === "expense")
     .reduce((sum, item) => sum + item.amount, 0);
   const balance = cashSales - expenses;
-  const monthData = scopeMonth(data, reportMonth);
-  const monthTotals = monthlySummary(monthData.transactions);
   const activeOrders = data.orders.filter(
-    (order) => order.status !== "completed",
+    (order) => order.status !== "completed"&&!order.refunded,
   );
   const filteredMenu = data.menu.filter((item) =>
     `${item.name} ${item.category}`.toLowerCase().includes(query.toLowerCase()),
@@ -588,7 +619,7 @@ function ShopManager() {
           <span>{sidebarCollapsed ? "Expand" : "Collapse"}</span>
         </button>
         <nav className="side-nav" aria-label="App navigation">
-          {nav.map(({ id, label, icon: Icon }) => (
+          {visibleNav.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -711,7 +742,7 @@ function ShopManager() {
               <Search size={19} />
               <span className="search-shortcut">⌘ K</span>
             </button>
-            <button className="quick-order" type="button" aria-label="New order" onClick={() => setModal("order")}>
+            <button className="quick-order" type="button" aria-label="New order" disabled={!data.accessRole} onClick={() => data.accessRole==="cashier"?setView("storefront"):setModal("order")}>
               <Plus size={18} /> New order
             </button>
             <div className="profile-menu-shell" ref={profileRef}>
@@ -764,23 +795,23 @@ function ShopManager() {
             <span>Opening your shop…</span>
           </div>
         ) : null}
-        {!loading && view === "dashboard" ? (
-          <Dashboard
-            data={monthData}
-            sales={monthTotals.sales}
-            expenses={monthTotals.expenses}
-            balance={monthTotals.cashBalance}
-            overallNet={monthTotals.net}
-            reportMonth={reportMonth}
-            setReportMonth={setReportMonth}
-            setView={setView}
-            open={setModal}
-          />
+        {!loading && data.accessRole && (view === "dashboard" || view === "monthly") ? (
+          <MonthReportGate month={reportMonth} revision={data} onMonthChange={setReportMonth}>
+            {(monthData) => {
+              const totals=monthlySummary(monthData.transactions);
+              return view==="dashboard" ? <Dashboard data={monthData} sales={totals.sales} expenses={totals.expenses} balance={totals.cashBalance} overallNet={totals.net} reportMonth={reportMonth} setReportMonth={setReportMonth} setView={setView} open={setModal}/> :
+                <MonthlyReport data={monthData} month={reportMonth} onMonthChange={setReportMonth}/>;
+            }}
+          </MonthReportGate>
         ) : null}
-        {!loading && view === "monthly" ? (
-          <MonthlyReport data={monthData} month={reportMonth} onMonthChange={setReportMonth} />
-        ) : null}
-        {!loading && view === "orders" ? (
+        {!loading && data.accessRole && view === "analytics" ? <AnalyticsHub/> : null}
+        {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
+        {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
+        {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
+        {!loading && data.accessRole && view === "accounting" ? <AccountingHub/> : null}
+        {!loading && data.accessRole && view === "loyalty" ? <LoyaltyHub owner={data.accessRole==="owner"}/> : null}
+        {!loading && data.accessRole && view === "online" ? <OnlineInbox/> : null}
+        {!loading && data.accessRole && view === "orders" ? (
           <Orders
             orders={scopedOrders}
             reportDate={selectedDate}
@@ -791,7 +822,7 @@ function ShopManager() {
             remove={(id) => removeRecord("order", id)}
           />
         ) : null}
-        {!loading && view === "menu" ? (
+        {!loading && data.accessRole && view === "menu" ? (
           <MenuView
             menu={filteredMenu}
             query={query}
@@ -800,8 +831,9 @@ function ShopManager() {
             open={() => setModal("menu")}
           />
         ) : null}
-        {!loading && view === "cashflow" ? (
+        {!loading && data.accessRole && view === "cashflow" ? (
           <Cashflow
+            onOwnerAccounting={data.accessRole==="owner"?()=>setView("accounting"):undefined}
             transactions={data.transactions}
             expenses={expenses}
             balance={balance}
@@ -814,7 +846,7 @@ function ShopManager() {
             remove={(id) => removeRecord("transaction", id)}
           />
         ) : null}
-        {!loading && view === "expenses" ? (
+        {!loading && data.accessRole && view === "expenses" ? (
           <Expenses
             transactions={scopedTransactions.filter(
               (item) => item.type === "expense",
@@ -827,11 +859,12 @@ function ShopManager() {
             remove={(id) => removeRecord("transaction", id)}
           />
         ) : null}
-        {!loading && (view === "inventory" || view === "profit") ? (
+        {!loading && data.accessRole && (view === "inventory" || view === "profit") ? (
           <BusinessHub key={view} mode={view} />
         ) : null}
-        {!loading && view === "storefront" ? (
+        {!loading && data.accessRole && view === "storefront" ? (
           <Counter
+            pendingKey={pendingCheckoutKey}
             menu={data.menu.filter(
               (item) => item.isAvailable && item.stockQty > 0,
             )}
@@ -842,7 +875,7 @@ function ShopManager() {
       </main>
 
       <nav className="staff-mobile-nav" aria-label="Quick mobile navigation">
-        {nav.filter(item => ["dashboard", "storefront", "orders", "menu"].includes(item.id))
+        {visibleNav.filter(item => ["dashboard", "storefront", "orders", "menu"].includes(item.id))
           .sort((a, b) => ["dashboard", "storefront", "orders", "menu"].indexOf(a.id) - ["dashboard", "storefront", "orders", "menu"].indexOf(b.id))
           .map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" aria-current={view === id ? "page" : undefined}
@@ -861,7 +894,8 @@ function ShopManager() {
         key={searchOpen ? "open" : "closed"}
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        menu={data.menu}
+        menu={data.accessRole==="cashier"||!data.accessRole?[]:data.menu}
+        allowedViews={visibleNav.map(item=>item.id)}
         onNavigate={(nextView) => {
           setView(nextView);
           setMobileNavOpen(false);
@@ -872,12 +906,12 @@ function ShopManager() {
           setMobileNavOpen(false);
         }}
         onNewOrder={() => {
-          setModal("order");
+          if(data.accessRole==="cashier")setView("storefront");else if(data.accessRole)setModal("order");
           setSearchOpen(false);
         }}
       />
 
-      {deleteTarget ? (
+      {deleteTarget && data.accessRole && data.accessRole!=="cashier" ? (
         <div className="modal-backdrop" onClick={() => {
           if (!deleting) setDeleteTarget(null);
         }}>
@@ -907,10 +941,10 @@ function ShopManager() {
         </div>
       ) : null}
 
-      {modal ? (
+      {modal && data.accessRole && data.accessRole!=="cashier" ? (
         <EntryModal kind={modal} close={() => setModal(null)} post={post} />
       ) : null}
-      {editTarget ? (
+      {editTarget && data.accessRole && data.accessRole!=="cashier" ? (
         <EditRecordModal
           target={editTarget}
           close={() => setEditTarget(null)}
@@ -947,9 +981,9 @@ function Dashboard({
 }) {
   const cards = [
     {
-      label: "Total sales",
+      label: "Net sales",
       value: sales,
-      detail: `${data.transactions.filter((item) => item.type === "sale").length} sale entries`,
+      detail: `${data.transactions.filter((item) => item.type === "sale"&&item.amount>0).length} sale entries`,
       icon: TrendingUp,
       tone: "coffee",
     },
@@ -1089,7 +1123,7 @@ function Dashboard({
 }
 
 function Insights({ data, month }: { data: ShopData; month: string }) {
-  const periodOrders = data.orders;
+  const periodOrders = data.orders.filter(o=>!o.refunded);
   const orderIds = new Set(periodOrders.map((order) => order.id));
   const topItems = Object.values(
     data.orderItems
@@ -1132,7 +1166,7 @@ function Insights({ data, month }: { data: ShopData; month: string }) {
         <article className="panel insight-card">
           <div className="panel-head">
             <div>
-              <span>Top sellers</span>
+              <span>Top sellers · excluding refunded bills</span>
               <h3>Popular items</h3>
             </div>
             <TrendingUp />
@@ -1264,7 +1298,7 @@ function Orders({
               <strong>{money(order.total)}</strong>
               <button
                 className={`status ${order.status}`}
-                disabled={order.status === "completed"}
+                disabled={order.status === "completed"||order.refunded}
                 title={order.status === "completed" ? "Order completed" : "Move to next stage"}
                 onClick={() =>
                   post({
@@ -1275,7 +1309,7 @@ function Orders({
                   })
                 }
               >
-                {order.status === "preparing"
+                {order.refunded?"Refunded":order.status === "preparing"
                   ? "Preparing"
                   : order.status === "ready"
                     ? "Ready"
@@ -1284,12 +1318,14 @@ function Orders({
               <span className="row-actions">
                 <button
                   aria-label={`Edit order ${order.orderNo}`}
+                  disabled={order.protectedReceipt||order.refunded}
                   onClick={() => edit({ kind: "order", record: order })}
                 >
                   <Pencil />
                 </button>
                 <button
                   aria-label={`Delete order ${order.orderNo}`}
+                  disabled={order.protectedReceipt||order.refunded}
                   onClick={() => remove(order.id)}
                 >
                   <Trash2 />
@@ -1423,6 +1459,7 @@ function MenuView({
 }
 
 function Cashflow({
+  onOwnerAccounting,
   transactions,
   expenses,
   balance,
@@ -1434,6 +1471,7 @@ function Cashflow({
   edit,
   remove,
 }: {
+  onOwnerAccounting?:()=>void;
   transactions: Transaction[];
   expenses: number;
   balance: number;
@@ -1457,7 +1495,7 @@ function Cashflow({
       const mode = item.paymentMode === "online" ? "online" : "cash";
       days[date] ??= { date, cash: 0, online: 0, count: 0 };
       days[date][mode] += item.amount;
-      days[date].count += 1;
+      if(item.amount>0)days[date].count += 1;
       return days;
     }, {}),
   ).sort((a, b) => b.date.localeCompare(a.date));
@@ -1532,7 +1570,7 @@ function Cashflow({
           </div>
         </article>
       </div>
-      <DailyClosePanel
+      {onOwnerAccounting?<section className="panel" style={{padding:16}}><h3>Owner cash closing</h3><p>Use consolidated accounting to include owner capital, supplier payments and payroll. Historical POS-only closings are preserved.</p><button className="primary" onClick={onOwnerAccounting}>Open integrated accounting</button></section>:<DailyClosePanel
         key={selectedDate || todayInput}
         date={selectedDate || todayInput}
         transactions={transactions}
@@ -1540,7 +1578,7 @@ function Cashflow({
           (item) => item.businessDate === (selectedDate || todayInput),
         )}
         post={post}
-      />
+      />}
       <div className="page-tools">
         <div>
           <p>Day-wise sales</p>
@@ -1640,18 +1678,20 @@ function Cashflow({
                   </small>
                 </div>
                 <b className={item.type}>
-                  {item.type === "sale" ? "+" : "−"}
-                  {money(item.amount)}
+                  {item.type === "sale"&&item.amount>=0 ? "+" : "−"}
+                  {money(Math.abs(item.amount))}
                 </b>
                 <span className="row-actions transaction-actions">
                   <button
                     aria-label="Edit transaction"
+                    disabled={item.amount<0}
                     onClick={() => edit({ kind: "transaction", record: item })}
                   >
                     <Pencil />
                   </button>
                   <button
                     aria-label="Delete transaction"
+                    disabled={item.amount<0}
                     onClick={() => remove(item.id)}
                   >
                     <Trash2 />
@@ -1719,8 +1759,8 @@ function DailyClosePanel({
     <section className="daily-close panel">
       <div className="daily-close-title">
         <div>
-          <p className="eyebrow">Daily closing</p>
-          <h3>Count the cash drawer</h3>
+          <p className="eyebrow">POS-only daily closing</p>
+          <h3>POS drawer estimate (excludes owner ledgers)</h3>
         </div>
         <span className={closing ? "closed" : "open"}>
           {closing ? "Day closed" : "Ready to close"}
@@ -1860,10 +1900,12 @@ function Expenses({
 }
 
 function Counter({
+  pendingKey,
   menu,
   post,
   showReceipt,
 }: {
+  pendingKey: string | null;
   menu: MenuItem[];
   post: (payload: Record<string, unknown>) => Promise<ShopData>;
   showReceipt: (receipt: ReceiptData) => void;
@@ -1873,6 +1915,15 @@ function Counter({
   const [counterSaving, setCounterSaving] = useState(false);
   const checkoutInFlight = useRef(false);
   const [counterError, setCounterError] = useState("");
+  const [pending,setPending]=useState<PendingCheckout|null>(null);
+  const [queueReady,setQueueReady]=useState(false);
+  useEffect(()=>{
+    const frame=window.requestAnimationFrame(()=>{
+      try { if(!pendingKey)throw new Error("Sign in to use the counter."); setPending(readPending(window.localStorage.getItem(pendingKey)));setQueueReady(true); }
+      catch(error){setCounterError(error instanceof Error?error.message:"Cannot read pending checkout.");setQueueReady(false);}
+    });
+    return ()=>window.cancelAnimationFrame(frame);
+  },[pendingKey]);
   const [counterQuery, setCounterQuery] = useState("");
   const [counterCategory, setCounterCategory] = useState("All");
   const categories = ["All", ...new Set(menu.map((item) => item.category))];
@@ -1892,50 +1943,39 @@ function Counter({
     setBasket((items) => items.filter((_, itemIndex) => itemIndex !== index));
   };
   async function finish() {
-    if (!total || checkoutInFlight.current) return;
+    if ((!total&&!pending) || checkoutInFlight.current||!queueReady||!pendingKey) return;
     checkoutInFlight.current = true;
     setCounterSaving(true);
     setCounterError("");
     try {
-      const result = await post({
-        kind: "order",
-        customer: "Walk-in",
-        total,
-        itemCount: basket.length,
-        paymentMode,
-        date: todayInput,
-        items: basketLines.map((item) => ({
-          id: item.id,
-          name: item.name,
-          quantity: item.quantity,
-          price: item.price,
-        })),
+      // Web Locks serializes checkout attempts across tabs for the same account.
+      // Without it, do not risk competing durable queue writes.
+      if(!navigator.locks)throw new Error("Use a supported secure browser for retry-safe checkout.");
+      await navigator.locks.request(pendingKey,async()=>{
+        let queued=readPending(window.localStorage.getItem(pendingKey));
+        if(queued&&pending?.requestId!==queued.requestId){
+          setPending(queued);
+          throw new Error("An earlier checkout is pending. Review it and retry; do not collect payment again.");
+        }
+        if(!queued){
+          if(pending)throw new Error("This checkout was cleared in another tab. Refresh before starting another order.");
+          if(!navigator.onLine&&paymentMode==="online")throw new Error("UPI must be manually verified online before checkout.");
+          queued={requestId:crypto.randomUUID(),paymentMode,total,itemCount:basket.length,queuedAt:new Date().toISOString(),items:basketLines.map(item=>({id:item.id,name:item.name,quantity:item.quantity,price:item.price}))};
+          // Persist BEFORE sending. Storage errors block sale submission.
+          window.localStorage.setItem(pendingKey,JSON.stringify(queued));
+          setPending(queued);
+        }
+        if(!navigator.onLine){setCounterError("Order saved on this device, not in the sales ledger. Reconnect and retry the same checkout.");return;}
+        const result=await post({kind:"order",...queued});
+        if(!result.checkoutReceipt)throw new Error("Checkout confirmation unavailable. Retry the same pending order.");
+        window.localStorage.removeItem(pendingKey);
+        setPending(null);
+        setBasket([]);
+        setPaymentMode("cash");
+        showReceipt(result.checkoutReceipt);
       });
-      const order = result.orders.find((entry) => entry.id === result.createdOrderId);
-      if (!order) {
-        // Saved successfully; never invite the cashier to retry the payment.
-        setCounterError("Order saved. Open Orders to review the new order.");
-      } else {
-        showReceipt({
-          orderNo: order.orderNo,
-          createdAt: order.createdAt,
-          paymentMode,
-          total,
-          items: basketLines.map((item) => ({
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price,
-          })),
-        });
-      }
-      setBasket([]);
-      setPaymentMode("cash");
-    } catch (caught) {
-      setCounterError(caught instanceof Error ? caught.message : "Could not complete this order.");
-    } finally {
-      checkoutInFlight.current = false;
-      setCounterSaving(false);
-    }
+    }catch(caught){setCounterError(caught instanceof Error?caught.message:"Could not confirm this order. Retry the same checkout.");}
+    finally{checkoutInFlight.current=false;setCounterSaving(false);}
   }
   return (
     <div className="counter-layout">
@@ -1965,7 +2005,7 @@ function Counter({
               <button
                 className={quantity ? "selected" : ""}
                 key={item.id}
-                disabled={counterSaving || quantity >= item.stockQty}
+                disabled={!queueReady||Boolean(pending)||counterSaving || quantity >= item.stockQty}
                 onClick={() => {
                   setCounterError("");
                   setBasket((items) => [...items, item]);
@@ -1996,7 +2036,7 @@ function Counter({
               {basket.length} item{basket.length === 1 ? "" : "s"}
             </h3>
           </div>
-          <button onClick={() => setBasket([])}>Clear</button>
+          <button disabled={Boolean(pending)||counterSaving} onClick={() => setBasket([])}>Clear</button>
         </div>
         <div className="basket-items">
           {basket.length ? (
@@ -2013,7 +2053,7 @@ function Counter({
                   <button
                     type="button"
                     aria-label={`Remove one ${item.name}`}
-                    onClick={() => removeOne(item.id)}
+                    disabled={Boolean(pending)||counterSaving} onClick={() => removeOne(item.id)}
                   >
                     −
                   </button>
@@ -2021,7 +2061,7 @@ function Counter({
                   <button
                     type="button"
                     aria-label={`Add one ${item.name}`}
-                    disabled={counterSaving || item.quantity >= item.stockQty}
+                    disabled={Boolean(pending)||counterSaving || item.quantity >= item.stockQty}
                     onClick={() => {
                       setCounterError("");
                       setBasket((items) => [...items, item]);
@@ -2048,25 +2088,26 @@ function Counter({
         <div className="payment-choice" aria-label="Payment method">
           <button
             className={paymentMode === "cash" ? "active" : ""}
-            onClick={() => setPaymentMode("cash")}
+            disabled={Boolean(pending)||counterSaving} onClick={() => setPaymentMode("cash")}
           >
             <Banknote /> Cash
           </button>
           <button
             className={paymentMode === "online" ? "active" : ""}
-            onClick={() => setPaymentMode("online")}
+            disabled={Boolean(pending)||counterSaving} onClick={() => setPaymentMode("online")}
           >
             <Smartphone /> Online
           </button>
         </div>
+        {pending&&<div className="counter-error" role="status"><strong>Pending checkout · {money(pending.total)}</strong><p>{pending.itemCount} items · {pending.paymentMode} · {pending.requestId.slice(0,8)}</p><p>Not confirmed. Do not collect payment again. Retry after connecting; stock and prices are rechecked. If rejected, contact the owner before recording a new sale.</p></div>}
         {counterError ? <div className="counter-error" role="alert">{counterError}</div> : null}
         <button
           className="checkout-btn"
-          disabled={!basket.length || counterSaving}
+          disabled={!queueReady||(!basket.length&&!pending)||counterSaving}
           onClick={() => void finish()}
         >
           {counterSaving ? <RefreshCw size={18} className="spinning" /> : <Check size={19} />}
-          {counterSaving ? "Saving order…" : "Complete order"}
+          {counterSaving ? "Saving order…" : pending?"Retry pending checkout":"Complete order"}
         </button>
       </aside>
     </div>
@@ -2084,7 +2125,7 @@ function OrderRow({ order }: { order: Order }) {
         </small>
       </div>
       <strong>{money(order.total)}</strong>
-      <span className={`status-dot ${order.status}`}>{order.status}</span>
+      <span className={`status-dot ${order.refunded?"completed":order.status}`}>{order.refunded?"refunded":order.status}</span>
     </div>
   );
 }
@@ -2601,6 +2642,8 @@ function ReceiptModal({
   receipt: ReceiptData;
   close: () => void;
 }) {
+  const [paper,setPaper]=useState<"58"|"80">("58");
+  const [shareError,setShareError]=useState("");
   const receiptText = [
     `Irani Tea · Receipt #${receipt.orderNo}`,
     ...receipt.items.map(
@@ -2612,7 +2655,8 @@ function ReceiptModal({
     "Thank you!",
   ].join("\n");
   async function shareReceipt() {
-    if (navigator.share) {
+    setShareError("");
+    try { if (navigator.share) {
       await navigator.share({
         title: `Irani Tea receipt #${receipt.orderNo}`,
         text: receiptText,
@@ -2623,11 +2667,11 @@ function ReceiptModal({
       `https://wa.me/?text=${encodeURIComponent(receiptText)}`,
       "_blank",
       "noopener,noreferrer",
-    );
+    ); } catch(error){if(!(error instanceof DOMException&&error.name==="AbortError"))setShareError("Receipt sharing was not completed. Try again.");}
   }
   return (
     <div className="modal-backdrop receipt-backdrop">
-      <section className="receipt-modal" role="dialog" aria-modal="true">
+      <section className={`receipt-modal receipt-paper-${paper}`} role="dialog" aria-modal="true" aria-label="Confirmed sale receipt">
         <button
           className="receipt-close"
           onClick={close}
@@ -2665,6 +2709,8 @@ function ReceiptModal({
           Paid by {receipt.paymentMode === "online" ? "Online / UPI" : "Cash"}
         </p>
         <div className="receipt-actions">
+          <label className="receipt-paper-option">Paper <select value={paper} onChange={event=>setPaper(event.target.value==="80"?"80":"58")}><option value="58">58 mm</option><option value="80">80 mm</option></select></label>
+          {shareError&&<p role="alert">{shareError}</p>}
           <button className="secondary" onClick={() => window.print()}>
             <Printer /> Print
           </button>

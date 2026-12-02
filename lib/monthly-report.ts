@@ -31,7 +31,7 @@ export function monthlySummary(transactions: Transaction[]) {
   for (const transaction of transactions) {
     if (transaction.type === "expense") expenses += transaction.amount;
     else if (transaction.type === "sale") {
-      saleCount++;
+      if(transaction.amount>0)saleCount++;
       if (transaction.paymentMode === "online") online += transaction.amount;
       else cash += transaction.amount;
     }
@@ -53,4 +53,12 @@ export function monthlyDays(transactions: Transaction[], month: string, today = 
   return Array.from({ length }, (_, i) => month + "-" + String(i + 1).padStart(2, "0"))
     .filter((date) => date <= today || grouped.has(date))
     .map((date) => ({ date, ...monthlySummary(grouped.get(date) ?? []) }));
+}
+
+/** Calendar bounds in IST; the upper bound is exclusive. */
+export function monthBounds(month: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0,4)) < 2000 || Number(month.slice(0,4)) > 2099) throw new Error("Choose a valid month.");
+  const [year, m] = month.split("-").map(Number);
+  const next = m === 12 ? (year + 1) + "-01" : year + "-" + String(m + 1).padStart(2, "0");
+  return { start: new Date(month + "-01T00:00:00+05:30"), end: new Date(next + "-01T00:00:00+05:30"), firstDay: month + "-01", nextDay: next + "-01" };
 }

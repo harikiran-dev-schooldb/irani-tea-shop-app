@@ -268,7 +268,7 @@ export default function BusinessHub({ mode }: Props) {
       </div>
       {report ? <>
         <div className="biz-stat-grid">
-          <Stat label="Sales revenue" value={money(report.totals.revenue)} detail={`${report.totals.orders} orders`} icon={TrendingUp} />
+          <Stat label="Net sales revenue" value={money(report.totals.revenue)} detail={`${report.totals.orders} orders`} icon={TrendingUp} />
           <Stat label="Ingredient cost" value={money(report.totals.cogs)} detail="Cost of recipes sold" icon={Wheat} />
           <Stat label="Operating expenses" value={money(report.totals.expenses)} detail="Recorded expense transactions" icon={ArrowDownLeft} />
           <Stat label="Net profit estimate" value={money(report.totals.profit)} detail={`After ${money(report.totals.wastage)} wastage`} icon={Wallet} />
@@ -284,7 +284,7 @@ export default function BusinessHub({ mode }: Props) {
             {report.daily.slice(0, 14).reverse().map((day) => {
               const max = Math.max(1, ...report.daily.slice(0, 14).map((row) => Math.max(row.revenue, row.expenses + row.cogs + row.wastage)));
               return <div key={day.date} className="biz-chart-day" title={`${day.date} · Sales ${money(day.revenue)} · Costs ${money(day.expenses + day.cogs + day.wastage)}`}>
-                <div className="biz-chart-bars"><span style={{ height: `${100 * day.revenue / max}%` }} /><span style={{ height: `${100 * (day.expenses + day.cogs + day.wastage) / max}%` }} /></div>
+                <div className="biz-chart-bars"><span style={{ height: `${100 * Math.max(0,day.revenue) / max}%` }} /><span style={{ height: `${100 * (day.expenses + day.cogs + day.wastage) / max}%` }} /></div>
                 <small>{day.date.slice(5)}</small>
               </div>;
             })}

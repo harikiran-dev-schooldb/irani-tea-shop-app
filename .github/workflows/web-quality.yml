@@ -6,6 +6,7 @@ on:
       - "app/**"
       - "components/**"
       - "db/**"
+      - "drizzle/**"
       - "hooks/**"
       - "lib/**"
       - "tests/**"
@@ -21,6 +22,7 @@ on:
       - "app/**"
       - "components/**"
       - "db/**"
+      - "drizzle/**"
       - "hooks/**"
       - "lib/**"
       - "tests/**"
@@ -44,6 +46,20 @@ jobs:
     name: Typecheck and lint web app
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: irani_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d irani_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -53,7 +69,13 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Monthly reporting tests
-        run: node --experimental-strip-types --test tests/monthly-report.test.mjs
+        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs tests/accounting.test.mjs tests/loyalty.test.mjs
+      - name: Finance migration and concurrency integration test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/irani_test
+        run: |
+          npm run db:migrate
+          node --experimental-strip-types --test tests/finance-db.test.mjs tests/staff-db.test.mjs tests/pos-checkout-db.test.mjs tests/refunds-db.test.mjs tests/accounting-db.test.mjs tests/loyalty-db.test.mjs tests/online-order-db.test.mjs
       - name: Typecheck
         run: npx tsc --noEmit
       - name: Lint project
