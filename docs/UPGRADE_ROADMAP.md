@@ -24,13 +24,17 @@
 ## Platform scope
 - Web and installable PWA only. Native mobile builds, store distribution and platform-specific parity work are discontinued. Test responsive layouts, installation and checkout recovery on mobile and desktop browsers.
 
+## Phase 5 — Recovery verification (2026-12-02)
+- Neon point-in-time history: 24 hours; daily snapshots configured with seven-day retention.
+- Pre-upgrade snapshot restored to an isolated branch; migrations 0005–0008 applied there and aggregate data preservation verified. Production not migrated. Two earlier production journal records are absent from this repository and must be reconciled before release. See docs/DATABASE_RECOVERY.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: integrate approved cash movements into daily cash closing with explicit reconciliation, historical balance reporting, correction/reversal entries and break-even classification. Reconcile inventory purchase expenses to avoid double counting.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.
 3. Counter: partial and legacy bill refunds, pre-payment voids, rejected-queue conflict resolution, multi-order offline queue/cold start, cross-browser PWA testing, and real thermal printer hardware verification.
 4. PWA: verify installation, update notifications, mobile layouts, permission enforcement and interrupted checkout on supported browsers.
 5. Inventory: batch expiry, actual stocktake, supplier balances, historical forecast validation and wastage analysis. Add data migrations and safe adjustments.
-6. Data protection: review Neon backup/PITR settings, test restore in isolated branch, verify access scope and retention; no untested live restore.
+6. Data protection: reconcile missing production migration history, verify first scheduled snapshot, confirm branch protection and recovery costs, add encrypted independent exports, and periodically repeat isolated restoration tests. No untested live restore.
 7. Customer tools: opt-in loyalty, customer QR orders with abuse protection, consent-aware WhatsApp receipts; confirm provider credentials and template approval.
 8. Automated summaries: authenticated daily aggregate and owner delivery channel; no notifications until recipient and channel configured. Multi-shop requires tenant isolation before exposing data to additional branches.
 
