@@ -21,14 +21,14 @@
 ## Phase 3B (pending migration and CI)
 - Owner-only full refund against immutable POS receipt, separate signed sale reversal in the original payment mode, single atomic refund/restock/audit operation, optional unopened packaged return, refund history and net sales reports. Migration 0008. No automated transfer or partial refund. See docs/REFUNDS_RELEASE.md.
 
-## Phase 4A (pending CI and production API)
-- Native indigo/slate light/dark theme, live current-month dashboard, annual/finance/staff/refund read-only reports, server role-filtered navigation, account-bound durable checkout and confirmed receipt sharing. Owner mutations remain on web. Native device/auth tests and signed release pending.
+## Platform scope
+- Web and installable PWA only. Native mobile builds, store distribution and platform-specific parity work are discontinued. Test responsive layouts, installation and checkout recovery on mobile and desktop browsers.
 
 ## Next implementation phases (not shipped)
 1. Finance: integrate approved cash movements into daily cash closing with explicit reconciliation, historical balance reporting, correction/reversal entries and break-even classification. Reconcile inventory purchase expenses to avoid double counting.
-2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and Android compatibility.
-3. Counter: partial and legacy bill refunds, pre-payment voids, rejected-queue conflict resolution for rejected queued orders, multi-order offline queue/cold start, native parity, and real thermal printer hardware verification.
-4. Android: parity for reporting, staff and finance after APIs stabilize; native UI tests and release signing. No claim that Android already supports new web features.
+2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.
+3. Counter: partial and legacy bill refunds, pre-payment voids, rejected-queue conflict resolution, multi-order offline queue/cold start, cross-browser PWA testing, and real thermal printer hardware verification.
+4. PWA: verify installation, update notifications, mobile layouts, permission enforcement and interrupted checkout on supported browsers.
 5. Inventory: batch expiry, actual stocktake, supplier balances, historical forecast validation and wastage analysis. Add data migrations and safe adjustments.
 6. Data protection: review Neon backup/PITR settings, test restore in isolated branch, verify access scope and retention; no untested live restore.
 7. Customer tools: opt-in loyalty, customer QR orders with abuse protection, consent-aware WhatsApp receipts; confirm provider credentials and template approval.
