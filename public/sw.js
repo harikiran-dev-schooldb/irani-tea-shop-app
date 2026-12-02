@@ -1,9 +1,10 @@
 /* Irani Tea PWA — authenticated data is never cached by the service worker. */
-const STATIC_CACHE = "irani-tea-static-v5";
+const STATIC_CACHE = "irani-tea-static-v6";
 const STATIC = [
   "/offline.html",
   "/manifest.webmanifest",
   "/icon.svg",
+  "/favicon.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/irani-tea-banner.png",

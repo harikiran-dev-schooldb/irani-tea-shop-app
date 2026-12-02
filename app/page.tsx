@@ -102,6 +102,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
 
 const money = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 const todayLabel = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   weekday: "long",
   day: "numeric",
   month: "long",
@@ -138,6 +139,16 @@ const transactionStamp = (value: string) => {
     minute: "2-digit",
   });
 };
+// Storage can be blocked or full; a successful server write must remain successful.
+function readPreference(key: string): string | null {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function writePreference(key: string, value: string) {
+  try { window.localStorage.setItem(key, value); } catch { /* Cache is optional. */ }
+}
+function removePreference(key: string) {
+  try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+}
 const storageKey = "irani-tea-shop-data-v2";
 const starterMenu: MenuItem[] = [
   {
@@ -255,7 +266,15 @@ function ShopManager() {
   const { getToken } = useAuth();
   const { signOut } = useClerk();
   const { user } = useUser();
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setCurrentView] = useState<View>("dashboard");
+  const setView = useCallback((next: View) => {
+    setCurrentView(next);
+    const url = new URL(window.location.href);
+    if (next === "dashboard") url.searchParams.delete("view");
+    else url.searchParams.set("view", next);
+    if (url.href !== window.location.href) window.history.pushState(null, "", url.href);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
   const [data, setData] = useState<ShopData>(starterData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -312,7 +331,7 @@ function ShopManager() {
       }
       const fresh = normalizeData((await response.json()) as ShopData);
       setData(fresh);
-      if (cacheKey) window.localStorage.setItem(cacheKey, JSON.stringify(fresh));
+      if (cacheKey) writePreference(cacheKey, JSON.stringify(fresh));
       setSyncState("synced");
       setError("");
     } catch (loadError) {
@@ -320,17 +339,17 @@ function ShopManager() {
         loadError instanceof ShopRequestError &&
         (loadError.status === 401 || loadError.status === 403)
       ) {
-        if (cacheKey) window.localStorage.removeItem(cacheKey);
+        if (cacheKey) removePreference(cacheKey);
         setData(starterData);
         setSyncState("synced");
         setError(loadError.message);
         return;
       }
-      const saved = cacheKey ? window.localStorage.getItem(cacheKey) : null;
+      const saved = cacheKey ? readPreference(cacheKey) : null;
       try {
         setData(saved ? normalizeData(JSON.parse(saved) as ShopData) : starterData);
       } catch {
-        if (cacheKey) window.localStorage.removeItem(cacheKey);
+        if (cacheKey) removePreference(cacheKey);
         setData(starterData);
       }
       const state = navigator.onLine ? "local" : "offline";
@@ -350,7 +369,7 @@ function ShopManager() {
   const handleSignOut = useCallback(async () => {
     if (signingOut) return;
     setSigningOut(true);
-    if (cacheKey) window.localStorage.removeItem(cacheKey);
+    if (cacheKey) removePreference(cacheKey);
     try {
       await signOut();
     } finally {
@@ -359,20 +378,25 @@ function ShopManager() {
   }, [signOut, signingOut, cacheKey]);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
+    const readView = () => {
       const requested = new URLSearchParams(window.location.search).get("view");
-      if (requested && nav.some((item) => item.id === requested)) {
-        setView(requested as View);
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
+      setCurrentView(nav.find((item) => item.id === requested)?.id ?? "dashboard");
+      setMobileNavOpen(false);
+    };
+    const frame = window.requestAnimationFrame(readView);
+    window.addEventListener("popstate", readView);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("popstate", readView);
+    };
   }, []);
 
   useEffect(() => {
     // Defer client-only preferences until after hydration.
     const frame = window.requestAnimationFrame(() => {
-      setSidebarCollapsed(window.localStorage.getItem("irani-tea-sidebar-collapsed") === "true");
-      setTheme(window.localStorage.getItem("irani-tea-workspace-theme") === "dark" ? "dark" : "light");
+      setSidebarCollapsed(readPreference("irani-tea-sidebar-collapsed") === "true");
+      const savedTheme = readPreference("irani-tea-workspace-theme");
+      setTheme(savedTheme === "dark" || (savedTheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -387,6 +411,7 @@ function ShopManager() {
       if (event.key === "Escape") {
         setSearchOpen(false);
         setProfileOpen(false);
+        setMobileNavOpen(false);
       }
     };
     window.addEventListener("keydown", onShortcut);
@@ -406,13 +431,13 @@ function ShopManager() {
 
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
-    window.localStorage.setItem("irani-tea-workspace-theme", next);
+    writePreference("irani-tea-workspace-theme", next);
     setTheme(next);
   };
 
   const toggleSidebar = () => {
     const next = !sidebarCollapsed;
-    window.localStorage.setItem("irani-tea-sidebar-collapsed", String(next));
+    writePreference("irani-tea-sidebar-collapsed", String(next));
     setSidebarCollapsed(next);
   };
 
@@ -455,7 +480,7 @@ function ShopManager() {
       throw new Error(result.error || "Could not save this entry.");
     const normalized = normalizeData(result);
     setData(normalized);
-    if (cacheKey) window.localStorage.setItem(cacheKey, JSON.stringify(normalized));
+    if (cacheKey) writePreference(cacheKey, JSON.stringify(normalized));
     setSyncState("synced");
     return { ...normalized, createdOrderId: result.createdOrderId };
   }
@@ -535,6 +560,7 @@ function ShopManager() {
 
   return (
     <div className={`app-shell${sidebarCollapsed ? " is-collapsed" : ""}${theme === "dark" ? " theme-dark" : ""}`}>
+      <a className="skip-link" href="#workspace-main">Skip to main content</a>
       {mobileNavOpen ? (
         <button
           className="sidebar-backdrop"
@@ -542,7 +568,7 @@ function ShopManager() {
           onClick={() => setMobileNavOpen(false)}
         />
       ) : null}
-      <aside className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`}>
+      <aside id="workspace-navigation" className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`}>
         <button type="button" className="mobile-nav-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X size={20}/><span>Close menu</span></button>
         <div className="shop-brand">
           <span className="brand-cup">
@@ -618,13 +644,14 @@ function ShopManager() {
         </div>
       </aside>
 
-      <main className="workspace">
+      <main className="workspace" id="workspace-main" tabIndex={-1}>
         <header className="topbar">
           <div className="topbar-title">
             <button
               className="mobile-menu"
               type="button"
               aria-expanded={mobileNavOpen}
+              aria-controls="workspace-navigation"
               aria-label="Open main navigation"
               onClick={() => setMobileNavOpen(true)}
             >
@@ -643,15 +670,17 @@ function ShopManager() {
             </div>
           </div>
           <div className="top-actions">
-            <span className={`sync-state ${syncState}`}>
+            <span className={`sync-state ${syncState}`} role="status" aria-label={loading ? "Connecting to shop" : syncState === "synced" ? "Data synced" : syncState === "offline" ? "Offline" : "Local cache"}>
               {syncState === "synced" ? (
                 <Cloud size={15} />
               ) : (
                 <WifiOff size={15} />
               )}
               <span>
-                {syncState === "synced"
-                  ? "Neon synced"
+                {loading
+                  ? "Connecting"
+                  : syncState === "synced"
+                  ? "Synced"
                   : syncState === "offline"
                     ? "Offline"
                     : "Local cache"}
@@ -690,7 +719,7 @@ function ShopManager() {
               <Search size={19} />
               <span className="search-shortcut">⌘ K</span>
             </button>
-            <button className="quick-order" onClick={() => setModal("order")}>
+            <button className="quick-order" type="button" aria-label="New order" onClick={() => setModal("order")}>
               <Plus size={18} /> New order
             </button>
             <div className="profile-menu-shell" ref={profileRef}>
@@ -732,13 +761,13 @@ function ShopManager() {
 
         <PwaUpdateNotice />
         {error ? (
-          <div className="error-banner">
+          <div className="error-banner" role="alert">
             <span>{error}</span>
             <button onClick={loadData}>Try again</button>
           </div>
         ) : null}
         {loading ? (
-          <div className="loading">
+          <div className="loading" role="status">
             <Coffee size={30} />
             <span>Opening your shop…</span>
           </div>
@@ -974,9 +1003,9 @@ function Dashboard({
               : "Here’s how Irani Tea is doing across all recorded dates."}
           </p>
         </div>
-        <div className="welcome-mark">
-          <Coffee size={38} />
-          <span>Fresh since 2026</span>
+        <div className="dashboard-hero-actions">
+          <button type="button" className="hero-action" onClick={() => setView("storefront")}><Store size={18} /> Open counter</button>
+          <button type="button" className="hero-action hero-action-secondary" onClick={() => setView("profit")}><BarChart3 size={18} /> Profit reports</button>
         </div>
       </section>
       <ReportDateFilter value={reportDate} onChange={setReportDate} />
@@ -2104,13 +2133,10 @@ function ReportDateFilter({
           onChange={(event) => onChange(event.target.value)}
         />
       </label>
-      {value ? (
-        <button className="text-button" onClick={() => onChange("")}>
-          Show all dates
-        </button>
-      ) : (
-        <span>Showing all recorded dates</span>
-      )}
+      <div className="date-presets" aria-label="Report date presets">
+        <button type="button" className="text-button" aria-pressed={value === dateKey(new Date())} onClick={() => onChange(dateKey(new Date()))}>Today</button>
+        <button type="button" className="text-button" aria-pressed={!value} onClick={() => onChange("")}>All dates</button>
+      </div>
     </div>
   );
 }
