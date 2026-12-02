@@ -1,6 +1,6 @@
 {
-  "id": "b5633c53-f759-49aa-8223-ce65e19604f9",
-  "prevId": "f8971266-0cd1-4f7b-9200-2a991c743089",
+  "id": "da3c0331-14e8-4e39-9162-8ce2e6791d20",
+  "prevId": "a9425299-697c-471a-a586-d12a5314bd91",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -872,8 +872,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.capital_movements": {
-      "name": "capital_movements",
+    "public.online_orders": {
+      "name": "online_orders",
       "schema": "",
       "columns": {
         "id": {
@@ -882,399 +882,78 @@
           "primaryKey": true,
           "notNull": true
         },
-        "kind": {
-          "name": "kind",
+        "customer": {
+          "name": "customer",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "amount_paise": {
-          "name": "amount_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payment_mode": {
-          "name": "payment_mode",
+        "phone": {
+          "name": "phone",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "business_date": {
-          "name": "business_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
+        "address": {
+          "name": "address",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "''"
         },
-        "recorded_by": {
-          "name": "recorded_by",
+        "fulfillment": {
+          "name": "fulfillment",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "capital_movements_date_idx": {
-          "name": "capital_movements_date_idx",
-          "columns": [
-            {
-              "expression": "business_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "capital_kind_valid": {
-          "name": "capital_kind_valid",
-          "value": "\"kind\" in ('investment','withdrawal')"
-        },
-        "capital_amount_positive": {
-          "name": "capital_amount_positive",
-          "value": "\"amount_paise\" > 0"
-        },
-        "capital_mode_valid": {
-          "name": "capital_mode_valid",
-          "value": "\"payment_mode\" in ('cash','online')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.supplier_invoices": {
-      "name": "supplier_invoices",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "purchase_id": {
-          "name": "purchase_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "supplier": {
-          "name": "supplier",
+        "status": {
+          "name": "status",
           "type": "text",
           "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "lines": {
+          "name": "lines",
+          "type": "jsonb",
+          "primaryKey": false,
           "notNull": true
         },
-        "amount_paise": {
-          "name": "amount_paise",
+        "subtotal": {
+          "name": "subtotal",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "paid_paise": {
-          "name": "paid_paise",
+        "delivery_fee": {
+          "name": "delivery_fee",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
-        "invoice_date": {
-          "name": "invoice_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "due_date": {
-          "name": "due_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "supplier_invoices_purchase_unique": {
-          "name": "supplier_invoices_purchase_unique",
-          "columns": [
-            {
-              "expression": "purchase_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "supplier_invoices_due_idx": {
-          "name": "supplier_invoices_due_idx",
-          "columns": [
-            {
-              "expression": "due_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "supplier_invoices_purchase_id_ingredient_purchases_id_fk": {
-          "name": "supplier_invoices_purchase_id_ingredient_purchases_id_fk",
-          "tableFrom": "supplier_invoices",
-          "tableTo": "ingredient_purchases",
-          "columnsFrom": [
-            "purchase_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "supplier_invoice_amount_positive": {
-          "name": "supplier_invoice_amount_positive",
-          "value": "\"amount_paise\" > 0"
-        },
-        "supplier_invoice_paid_range": {
-          "name": "supplier_invoice_paid_range",
-          "value": "\"paid_paise\" >= 0 and \"paid_paise\" <= \"amount_paise\""
-        },
-        "supplier_invoice_due_valid": {
-          "name": "supplier_invoice_due_valid",
-          "value": "\"due_date\" is null or \"due_date\" >= \"invoice_date\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.supplier_payments": {
-      "name": "supplier_payments",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "invoice_id": {
-          "name": "invoice_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount_paise": {
-          "name": "amount_paise",
+        "total": {
+          "name": "total",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "payment_mode": {
-          "name": "payment_mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "business_date": {
-          "name": "business_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "supplier_payments_invoice_idx": {
-          "name": "supplier_payments_invoice_idx",
-          "columns": [
-            {
-              "expression": "invoice_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "supplier_payments_date_idx": {
-          "name": "supplier_payments_date_idx",
-          "columns": [
-            {
-              "expression": "business_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "supplier_payments_invoice_id_supplier_invoices_id_fk": {
-          "name": "supplier_payments_invoice_id_supplier_invoices_id_fk",
-          "tableFrom": "supplier_payments",
-          "tableTo": "supplier_invoices",
-          "columnsFrom": [
-            "invoice_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "supplier_payment_amount_positive": {
-          "name": "supplier_payment_amount_positive",
-          "value": "\"amount_paise\" > 0"
-        },
-        "supplier_payment_mode_valid": {
-          "name": "supplier_payment_mode_valid",
-          "value": "\"payment_mode\" in ('cash','online')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.staff_profiles": {
-      "name": "staff_profiles",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
+        "pos_order_id": {
+          "name": "pos_order_id",
           "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clerk_user_id": {
-          "name": "clerk_user_id",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'employee'"
-        },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "monthly_salary_paise": {
-          "name": "monthly_salary_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "shift_start": {
-          "name": "shift_start",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'04:30'"
-        },
-        "shift_end": {
-          "name": "shift_end",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'11:00'"
-        },
         "created_at": {
           "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
@@ -1282,304 +961,8 @@
         }
       },
       "indexes": {
-        "staff_profiles_clerk_unique": {
-          "name": "staff_profiles_clerk_unique",
-          "columns": [
-            {
-              "expression": "clerk_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "staff_role_valid": {
-          "name": "staff_role_valid",
-          "value": "\"role\" in ('employee','cashier')"
-        },
-        "staff_salary_nonnegative": {
-          "name": "staff_salary_nonnegative",
-          "value": "\"monthly_salary_paise\" >= 0"
-        },
-        "staff_shift_valid": {
-          "name": "staff_shift_valid",
-          "value": "\"shift_start\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and \"shift_end\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and \"shift_start\" <> \"shift_end\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.staff_attendance": {
-      "name": "staff_attendance",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "staff_id": {
-          "name": "staff_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "business_date": {
-          "name": "business_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "check_in": {
-          "name": "check_in",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "check_out": {
-          "name": "check_out",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "staff_attendance_date_idx": {
-          "name": "staff_attendance_date_idx",
-          "columns": [
-            {
-              "expression": "business_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "staff_attendance_open_unique": {
-          "name": "staff_attendance_open_unique",
-          "columns": [
-            {
-              "expression": "staff_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {},
-          "where": "\"check_out\" is null"
-        }
-      },
-      "foreignKeys": {
-        "staff_attendance_staff_id_staff_profiles_id_fk": {
-          "name": "staff_attendance_staff_id_staff_profiles_id_fk",
-          "tableFrom": "staff_attendance",
-          "tableTo": "staff_profiles",
-          "columnsFrom": [
-            "staff_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "staff_attendance_time_valid": {
-          "name": "staff_attendance_time_valid",
-          "value": "\"check_out\" is null or \"check_out\" > \"check_in\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.staff_payroll": {
-      "name": "staff_payroll",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "staff_id": {
-          "name": "staff_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount_paise": {
-          "name": "amount_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pay_month": {
-          "name": "pay_month",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "business_date": {
-          "name": "business_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payment_mode": {
-          "name": "payment_mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "staff_payroll_month_idx": {
-          "name": "staff_payroll_month_idx",
-          "columns": [
-            {
-              "expression": "pay_month",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "staff_payroll_staff_id_staff_profiles_id_fk": {
-          "name": "staff_payroll_staff_id_staff_profiles_id_fk",
-          "tableFrom": "staff_payroll",
-          "tableTo": "staff_profiles",
-          "columnsFrom": [
-            "staff_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "staff_payroll_kind_valid": {
-          "name": "staff_payroll_kind_valid",
-          "value": "\"kind\" in ('salary','advance')"
-        },
-        "staff_payroll_amount_positive": {
-          "name": "staff_payroll_amount_positive",
-          "value": "\"amount_paise\" > 0"
-        },
-        "staff_payroll_mode_valid": {
-          "name": "staff_payroll_mode_valid",
-          "value": "\"payment_mode\" in ('cash','online')"
-        },
-        "staff_payroll_month_valid": {
-          "name": "staff_payroll_month_valid",
-          "value": "\"pay_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.staff_audit": {
-      "name": "staff_audit",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "actor_id": {
-          "name": "actor_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target_id": {
-          "name": "target_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "staff_audit_created_idx": {
-          "name": "staff_audit_created_idx",
+        "online_orders_created_idx": {
+          "name": "online_orders_created_idx",
           "columns": [
             {
               "expression": "created_at",
@@ -1592,8 +975,56 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "online_orders_active_phone_idx": {
+          "name": "online_orders_active_phone_idx",
+          "columns": [
+            {
+              "expression": "phone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {},
+          "where": "status in ('pending','accepted','preparing','ready','out_for_delivery')"
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.online_rate_limits": {
+      "name": "online_rate_limits",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "bucket": {
+          "name": "bucket",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hits": {
+          "name": "hits",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

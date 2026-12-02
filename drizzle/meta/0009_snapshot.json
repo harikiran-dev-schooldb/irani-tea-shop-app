@@ -1,6 +1,6 @@
 {
-  "id": "efb91cd7-b4bc-4c69-a42e-496fc3668f32",
-  "prevId": "aab217fe-d34b-480b-8f56-1b42e10451d3",
+  "id": "1461b970-064a-4942-961d-1bc8b90a4ad5",
+  "prevId": "b5633c53-f759-49aa-8223-ce65e19604f9",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1667,8 +1667,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.order_refunds": {
-      "name": "order_refunds",
+    "public.online_orders": {
+      "name": "online_orders",
       "schema": "",
       "columns": {
         "id": {
@@ -1677,55 +1677,68 @@
           "primaryKey": true,
           "notNull": true
         },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "original_transaction_id": {
-          "name": "original_transaction_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payment_mode": {
-          "name": "payment_mode",
+        "customer": {
+          "name": "customer",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "reason": {
-          "name": "reason",
+        "phone": {
+          "name": "phone",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "reference": {
-          "name": "reference",
+        "address": {
+          "name": "address",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "''"
         },
-        "restocked": {
-          "name": "restocked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "actor_id": {
-          "name": "actor_id",
+        "fulfillment": {
+          "name": "fulfillment",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "lines": {
+          "name": "lines",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "delivery_fee": {
+          "name": "delivery_fee",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "total": {
+          "name": "total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pos_order_id": {
+          "name": "pos_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -1733,26 +1746,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {
-        "order_refunds_order_unique": {
-          "name": "order_refunds_order_unique",
-          "columns": [
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "order_refunds_created_idx": {
-          "name": "order_refunds_created_idx",
+        "online_orders_created_idx": {
+          "name": "online_orders_created_idx",
           "columns": [
             {
               "expression": "created_at",
@@ -1765,103 +1770,53 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        }
-      },
-      "foreignKeys": {
-        "order_refunds_order_id_orders_id_fk": {
-          "name": "order_refunds_order_id_orders_id_fk",
-          "tableFrom": "order_refunds",
-          "tableTo": "orders",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
         },
-        "order_refunds_original_transaction_id_transactions_id_fk": {
-          "name": "order_refunds_original_transaction_id_transactions_id_fk",
-          "tableFrom": "order_refunds",
-          "tableTo": "transactions",
-          "columnsFrom": [
-            "original_transaction_id"
+        "online_orders_active_phone_idx": {
+          "name": "online_orders_active_phone_idx",
+          "columns": [
+            {
+              "expression": "phone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
           ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {},
+          "where": "status in ('pending','accepted','preparing','ready','out_for_delivery')"
         }
       },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "order_refunds_amount_positive": {
-          "name": "order_refunds_amount_positive",
-          "value": "\"amount\">0"
-        },
-        "order_refunds_mode_valid": {
-          "name": "order_refunds_mode_valid",
-          "value": "\"payment_mode\" in ('cash','online')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.accounting_closings": {
-      "name": "accounting_closings",
+    "public.online_rate_limits": {
+      "name": "online_rate_limits",
       "schema": "",
       "columns": {
-        "business_date": {
-          "name": "business_date",
-          "type": "date",
+        "key": {
+          "name": "key",
+          "type": "text",
           "primaryKey": true,
           "notNull": true
         },
-        "opening_paise": {
-          "name": "opening_paise",
-          "type": "bigint",
+        "bucket": {
+          "name": "bucket",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "cash_movement_paise": {
-          "name": "cash_movement_paise",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expected_paise": {
-          "name": "expected_paise",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actual_paise": {
-          "name": "actual_paise",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "difference_paise": {
-          "name": "difference_paise",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
+        "hits": {
+          "name": "hits",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "default": 1
         }
       },
       "indexes": {},
@@ -1869,16 +1824,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "accounting_closing_amounts_valid": {
-          "name": "accounting_closing_amounts_valid",
-          "value": "\"opening_paise\">=0 and \"actual_paise\">=0"
-        },
-        "accounting_closing_expected_valid": {
-          "name": "accounting_closing_expected_valid",
-          "value": "\"expected_paise\"=\"opening_paise\"+\"cash_movement_paise\" and \"difference_paise\"=\"actual_paise\"-\"expected_paise\""
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

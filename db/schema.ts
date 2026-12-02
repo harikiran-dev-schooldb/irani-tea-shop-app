@@ -352,3 +352,29 @@ export const loyaltyRewards=pgTable("loyalty_rewards",{
  menuItemId:uuid("menu_item_id").references(()=>menuItems.id,{onDelete:"set null"}),itemName:text("item_name").notNull(),
  points:integer("points").notNull(),actorId:text("actor_id").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
 },t=>[index("loyalty_rewards_member_idx").on(t.memberId),check("loyalty_reward_points_valid",sql`${t.points}=10`)]);
+
+type OnlineLine = { id: string; name: string; quantity: number; unitPrice: number };
+export const onlineOrders = pgTable("online_orders", {
+  id: uuid("id").primaryKey(),
+  customer: text("customer").notNull(),
+  phone: text("phone").notNull(),
+  address: text("address").notNull().default(""),
+  fulfillment: text("fulfillment").notNull(),
+  status: text("status").notNull().default("pending"),
+  lines: jsonb("lines").$type<OnlineLine[]>().notNull(),
+  subtotal: integer("subtotal").notNull(),
+  deliveryFee: integer("delivery_fee").notNull().default(0),
+  total: integer("total").notNull(),
+  posOrderId: uuid("pos_order_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("online_orders_created_idx").on(table.createdAt),
+  uniqueIndex("online_orders_active_phone_idx").on(table.phone).where(sql`status in ('pending','accepted','preparing','ready','out_for_delivery')`),
+]);
+
+export const onlineRateLimits = pgTable("online_rate_limits", {
+  key: text("key").primaryKey(),
+  bucket: integer("bucket").notNull(),
+  hits: integer("hits").notNull().default(1),
+});
