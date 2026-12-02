@@ -15,7 +15,7 @@ export default function PrivacyPolicyPage() {
       style={{
         minHeight: "100vh",
         padding: "clamp(24px, 6vw, 72px) 20px",
-        background: "#fff8ec",
+        background: "var(--ir-bg)",
       }}
     >
       <article
@@ -23,21 +23,21 @@ export default function PrivacyPolicyPage() {
           width: "min(760px, 100%)",
           margin: "0 auto",
           padding: "clamp(24px, 5vw, 56px)",
-          color: "#25150d",
-          background: "#fffdf8",
-          border: "1px solid rgba(72, 37, 17, .13)",
+          color: "var(--ir-text)",
+          background: "var(--ir-surface)",
+          border: "1px solid var(--ir-border)",
           borderRadius: 24,
-          boxShadow: "0 18px 50px rgba(42, 18, 8, .1)",
+          boxShadow: "var(--ir-shadow)",
           lineHeight: 1.7,
         }}
       >
-        <p style={{ color: "#b96f32", fontWeight: 700, letterSpacing: ".08em" }}>
+        <p style={{ color: "var(--ir-primary-strong)", fontWeight: 700, letterSpacing: ".08em" }}>
           IRANI TEA
         </p>
         <h1 style={{ margin: "0 0 .35rem", fontSize: "clamp(2rem, 6vw, 3.5rem)" }}>
           Privacy Policy
         </h1>
-        <p style={{ color: "#806949" }}>Last updated: 16 October 2026</p>
+        <p style={{ color: "var(--ir-subtle)" }}>Last updated: 16 October 2026</p>
 
         <p>
           Irani Tea Shop Manager is a business application used by authorised tea-shop staff to

@@ -197,7 +197,7 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
               />
             </div>
             <p className="auth-help">We’ll send a 6-digit code to your registered WhatsApp number.</p>
-            {error ? <p className="auth-error">{error}</p> : null}
+            {error ? <p className="auth-error" role="alert">{error}</p> : null}
             <button className="auth-submit" disabled={loading}>
               {loading ? <LoaderCircle className="spinning" /> : <MessageCircle />}
               Send WhatsApp code
@@ -223,7 +223,7 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
               }}
               autoFocus
             />
-            {error ? <p className="auth-error">{error}</p> : null}
+            {error ? <p className="auth-error" role="alert">{error}</p> : null}
             <button className="auth-submit" disabled={loading}>
               {loading ? <LoaderCircle className="spinning" /> : <Check />}
               Verify and sign in
@@ -257,7 +257,7 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
                 </button>
               ))}
             </div>
-            {error ? <p className="auth-error">{error}</p> : null}
+            {error ? <p className="auth-error" role="alert">{error}</p> : null}
             {loading ? <LoaderCircle className="auth-account-loader spinning" /> : null}
             <div className="auth-links"><button type="button" onClick={changeNumber}>Use another number</button></div>
           </div>

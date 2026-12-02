@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Package,
   BarChart3,
+  CalendarDays,
   Plus,
   ReceiptIndianRupee,
   Search,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import type { MenuItem } from "@/lib/shop-data";
 
-type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit";
+type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit" | "monthly";
 
 type Props = {
   open: boolean;
@@ -34,6 +35,7 @@ const destinations = [
   { id: "orders", label: "Orders", description: "Track and manage counter orders", icon: ShoppingBag },
   { id: "menu", label: "Menu", description: "Prices, availability and stock", icon: BookOpen },
   { id: "cashflow", label: "Sales report", description: "Cash, UPI and daily closing", icon: WalletCards },
+  { id: "monthly", label: "Monthly report", description: "Month-wise sales, expenses, net balance and CSV export", icon: CalendarDays },
   { id: "expenses", label: "Expenses", description: "Review shop spending", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", description: "Point of sale and checkout", icon: Store },
   { id: "inventory", label: "Inventory", description: "Ingredients, recipes, purchases and wastage", icon: Package },

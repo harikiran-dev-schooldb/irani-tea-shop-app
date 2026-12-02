@@ -46,6 +46,8 @@ import WhatsAppAuthGate from "@/components/WhatsAppAuthGate";
 import ShopCommandMenu from "@/components/ShopCommandMenu";
 import BusinessHub from "@/components/BusinessHub";
 import PwaUpdateNotice from "@/components/PwaUpdateNotice";
+import MonthlyReport, { MonthPicker } from "@/components/MonthlyReport";
+import { businessDateKey, monthKey, monthLabel, monthlySummary, scopeMonth } from "@/lib/monthly-report";
 import type {
   DailyClosing,
   MenuItem,
@@ -73,7 +75,8 @@ type View =
   | "expenses"
   | "storefront"
   | "inventory"
-  | "profit";
+  | "profit"
+  | "monthly";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -94,6 +97,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "menu", label: "Menu", icon: BookOpen },
   { id: "cashflow", label: "Sales report", icon: WalletCards },
+  { id: "monthly", label: "Monthly report", icon: CalendarDays },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -102,14 +106,12 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
 
 const money = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 const todayLabel = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   weekday: "long",
   day: "numeric",
   month: "long",
 }).format(new Date());
-const indiaDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Kolkata",
-});
-const dateKey = (value: string | Date) => indiaDate.format(new Date(value));
+const dateKey = businessDateKey;
 const todayInput = dateKey(new Date());
 const indiaTimeInput = () =>
   new Intl.DateTimeFormat("en-GB", {
@@ -138,6 +140,16 @@ const transactionStamp = (value: string) => {
     minute: "2-digit",
   });
 };
+// Storage can be blocked or full; a successful server write must remain successful.
+function readPreference(key: string): string | null {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function writePreference(key: string, value: string) {
+  try { window.localStorage.setItem(key, value); } catch { /* Cache is optional. */ }
+}
+function removePreference(key: string) {
+  try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+}
 const storageKey = "irani-tea-shop-data-v2";
 const starterMenu: MenuItem[] = [
   {
@@ -255,7 +267,15 @@ function ShopManager() {
   const { getToken } = useAuth();
   const { signOut } = useClerk();
   const { user } = useUser();
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setCurrentView] = useState<View>("dashboard");
+  const setView = useCallback((next: View) => {
+    setCurrentView(next);
+    const url = new URL(window.location.href);
+    if (next === "dashboard") url.searchParams.delete("view");
+    else url.searchParams.set("view", next);
+    if (url.href !== window.location.href) window.history.pushState(null, "", url.href);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
   const [data, setData] = useState<ShopData>(starterData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -264,6 +284,7 @@ function ShopManager() {
   >(null);
   const [query, setQuery] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
+  const [reportMonth, setReportMonth] = useState(() => monthKey(new Date()));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -312,7 +333,7 @@ function ShopManager() {
       }
       const fresh = normalizeData((await response.json()) as ShopData);
       setData(fresh);
-      if (cacheKey) window.localStorage.setItem(cacheKey, JSON.stringify(fresh));
+      if (cacheKey) writePreference(cacheKey, JSON.stringify(fresh));
       setSyncState("synced");
       setError("");
     } catch (loadError) {
@@ -320,17 +341,17 @@ function ShopManager() {
         loadError instanceof ShopRequestError &&
         (loadError.status === 401 || loadError.status === 403)
       ) {
-        if (cacheKey) window.localStorage.removeItem(cacheKey);
+        if (cacheKey) removePreference(cacheKey);
         setData(starterData);
         setSyncState("synced");
         setError(loadError.message);
         return;
       }
-      const saved = cacheKey ? window.localStorage.getItem(cacheKey) : null;
+      const saved = cacheKey ? readPreference(cacheKey) : null;
       try {
         setData(saved ? normalizeData(JSON.parse(saved) as ShopData) : starterData);
       } catch {
-        if (cacheKey) window.localStorage.removeItem(cacheKey);
+        if (cacheKey) removePreference(cacheKey);
         setData(starterData);
       }
       const state = navigator.onLine ? "local" : "offline";
@@ -350,7 +371,7 @@ function ShopManager() {
   const handleSignOut = useCallback(async () => {
     if (signingOut) return;
     setSigningOut(true);
-    if (cacheKey) window.localStorage.removeItem(cacheKey);
+    if (cacheKey) removePreference(cacheKey);
     try {
       await signOut();
     } finally {
@@ -359,20 +380,25 @@ function ShopManager() {
   }, [signOut, signingOut, cacheKey]);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
+    const readView = () => {
       const requested = new URLSearchParams(window.location.search).get("view");
-      if (requested && nav.some((item) => item.id === requested)) {
-        setView(requested as View);
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
+      setCurrentView(nav.find((item) => item.id === requested)?.id ?? "dashboard");
+      setMobileNavOpen(false);
+    };
+    const frame = window.requestAnimationFrame(readView);
+    window.addEventListener("popstate", readView);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("popstate", readView);
+    };
   }, []);
 
   useEffect(() => {
     // Defer client-only preferences until after hydration.
     const frame = window.requestAnimationFrame(() => {
-      setSidebarCollapsed(window.localStorage.getItem("irani-tea-sidebar-collapsed") === "true");
-      setTheme(window.localStorage.getItem("irani-tea-workspace-theme") === "dark" ? "dark" : "light");
+      setSidebarCollapsed(readPreference("irani-tea-sidebar-collapsed") === "true");
+      const savedTheme = readPreference("irani-tea-workspace-theme");
+      setTheme(savedTheme === "dark" || (savedTheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -387,6 +413,7 @@ function ShopManager() {
       if (event.key === "Escape") {
         setSearchOpen(false);
         setProfileOpen(false);
+        setMobileNavOpen(false);
       }
     };
     window.addEventListener("keydown", onShortcut);
@@ -406,13 +433,13 @@ function ShopManager() {
 
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
-    window.localStorage.setItem("irani-tea-workspace-theme", next);
+    writePreference("irani-tea-workspace-theme", next);
     setTheme(next);
   };
 
   const toggleSidebar = () => {
     const next = !sidebarCollapsed;
-    window.localStorage.setItem("irani-tea-sidebar-collapsed", String(next));
+    writePreference("irani-tea-sidebar-collapsed", String(next));
     setSidebarCollapsed(next);
   };
 
@@ -455,7 +482,7 @@ function ShopManager() {
       throw new Error(result.error || "Could not save this entry.");
     const normalized = normalizeData(result);
     setData(normalized);
-    if (cacheKey) window.localStorage.setItem(cacheKey, JSON.stringify(normalized));
+    if (cacheKey) writePreference(cacheKey, JSON.stringify(normalized));
     setSyncState("synced");
     return { ...normalized, createdOrderId: result.createdOrderId };
   }
@@ -505,17 +532,6 @@ function ShopManager() {
   const scopedOrders = selectedDate
     ? data.orders.filter((item) => dateKey(item.createdAt) === selectedDate)
     : data.orders;
-  const scopedData: ShopData = {
-    ...data,
-    orders: scopedOrders,
-    orderItems: data.orderItems.filter((item) =>
-      scopedOrders.some((order) => order.id === item.orderId),
-    ),
-    transactions: scopedTransactions,
-  };
-  const sales = scopedTransactions
-    .filter((item) => item.type === "sale")
-    .reduce((sum, item) => sum + item.amount, 0);
   const cashSales = scopedTransactions
     .filter(
       (item) => item.type === "sale" && (item.paymentMode ?? "cash") === "cash",
@@ -525,7 +541,8 @@ function ShopManager() {
     .filter((item) => item.type === "expense")
     .reduce((sum, item) => sum + item.amount, 0);
   const balance = cashSales - expenses;
-  const overallNet = sales - expenses;
+  const monthData = scopeMonth(data, reportMonth);
+  const monthTotals = monthlySummary(monthData.transactions);
   const activeOrders = data.orders.filter(
     (order) => order.status !== "completed",
   );
@@ -535,6 +552,7 @@ function ShopManager() {
 
   return (
     <div className={`app-shell${sidebarCollapsed ? " is-collapsed" : ""}${theme === "dark" ? " theme-dark" : ""}`}>
+      <a className="skip-link" href="#workspace-main">Skip to main content</a>
       {mobileNavOpen ? (
         <button
           className="sidebar-backdrop"
@@ -542,7 +560,7 @@ function ShopManager() {
           onClick={() => setMobileNavOpen(false)}
         />
       ) : null}
-      <aside className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`}>
+      <aside id="workspace-navigation" className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`}>
         <button type="button" className="mobile-nav-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X size={20}/><span>Close menu</span></button>
         <div className="shop-brand">
           <span className="brand-cup">
@@ -618,13 +636,14 @@ function ShopManager() {
         </div>
       </aside>
 
-      <main className="workspace">
+      <main className="workspace" id="workspace-main" tabIndex={-1}>
         <header className="topbar">
           <div className="topbar-title">
             <button
               className="mobile-menu"
               type="button"
               aria-expanded={mobileNavOpen}
+              aria-controls="workspace-navigation"
               aria-label="Open main navigation"
               onClick={() => setMobileNavOpen(true)}
             >
@@ -643,15 +662,17 @@ function ShopManager() {
             </div>
           </div>
           <div className="top-actions">
-            <span className={`sync-state ${syncState}`}>
+            <span className={`sync-state ${syncState}`} role="status" aria-label={loading ? "Connecting to shop" : syncState === "synced" ? "Data synced" : syncState === "offline" ? "Offline" : "Local cache"}>
               {syncState === "synced" ? (
                 <Cloud size={15} />
               ) : (
                 <WifiOff size={15} />
               )}
               <span>
-                {syncState === "synced"
-                  ? "Neon synced"
+                {loading
+                  ? "Connecting"
+                  : syncState === "synced"
+                  ? "Synced"
                   : syncState === "offline"
                     ? "Offline"
                     : "Local cache"}
@@ -690,7 +711,7 @@ function ShopManager() {
               <Search size={19} />
               <span className="search-shortcut">⌘ K</span>
             </button>
-            <button className="quick-order" onClick={() => setModal("order")}>
+            <button className="quick-order" type="button" aria-label="New order" onClick={() => setModal("order")}>
               <Plus size={18} /> New order
             </button>
             <div className="profile-menu-shell" ref={profileRef}>
@@ -732,29 +753,32 @@ function ShopManager() {
 
         <PwaUpdateNotice />
         {error ? (
-          <div className="error-banner">
+          <div className="error-banner" role="alert">
             <span>{error}</span>
             <button onClick={loadData}>Try again</button>
           </div>
         ) : null}
         {loading ? (
-          <div className="loading">
+          <div className="loading" role="status">
             <Coffee size={30} />
             <span>Opening your shop…</span>
           </div>
         ) : null}
         {!loading && view === "dashboard" ? (
           <Dashboard
-            data={scopedData}
-            sales={sales}
-            expenses={expenses}
-            balance={balance}
-            overallNet={overallNet}
-            reportDate={selectedDate}
-            setReportDate={setSelectedDate}
+            data={monthData}
+            sales={monthTotals.sales}
+            expenses={monthTotals.expenses}
+            balance={monthTotals.cashBalance}
+            overallNet={monthTotals.net}
+            reportMonth={reportMonth}
+            setReportMonth={setReportMonth}
             setView={setView}
             open={setModal}
           />
+        ) : null}
+        {!loading && view === "monthly" ? (
+          <MonthlyReport data={monthData} month={reportMonth} onMonthChange={setReportMonth} />
         ) : null}
         {!loading && view === "orders" ? (
           <Orders
@@ -906,8 +930,8 @@ function Dashboard({
   expenses,
   balance,
   overallNet,
-  reportDate,
-  setReportDate,
+  reportMonth,
+  setReportMonth,
   setView,
   open,
 }: {
@@ -916,8 +940,8 @@ function Dashboard({
   expenses: number;
   balance: number;
   overallNet: number;
-  reportDate: string;
-  setReportDate: (value: string) => void;
+  reportMonth: string;
+  setReportMonth: (value: string) => void;
   setView: (view: View) => void;
   open: (kind: "sale" | "expense" | "order") => void;
 }) {
@@ -925,7 +949,7 @@ function Dashboard({
     {
       label: "Total sales",
       value: sales,
-      detail: `${data.orders.length} orders recorded`,
+      detail: `${data.transactions.filter((item) => item.type === "sale").length} sale entries`,
       icon: TrendingUp,
       tone: "coffee",
     },
@@ -939,7 +963,7 @@ function Dashboard({
     {
       label: "Cash balance",
       value: balance,
-      detail: "Cash sales minus expenses",
+      detail: "Month cash sales minus expenses",
       icon: IndianRupee,
       tone: "gold",
     },
@@ -952,9 +976,9 @@ function Dashboard({
       plain: true,
     },
     {
-      label: "Overall net",
+      label: "Monthly net",
       value: overallNet,
-      detail: "All sales minus expenses",
+      detail: "Month sales minus expenses",
       icon: CircleDollarSign,
       tone: overallNet >= 0 ? "gold" : "red",
       wide: true,
@@ -965,21 +989,19 @@ function Dashboard({
       <section className="welcome">
         <div>
           <p className="eyebrow">
-            {reportDate ? "Selected day at a glance" : "All-time at a glance"}
+            {monthLabel(reportMonth)} at a glance
           </p>
           <h2>Welcome to Irani Tea.</h2>
           <p>
-            {reportDate
-              ? `Showing the report for ${new Date(`${reportDate}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}.`
-              : "Here’s how Irani Tea is doing across all recorded dates."}
+            Showing sales, expenses and net balance for {monthLabel(reportMonth)}.
           </p>
         </div>
-        <div className="welcome-mark">
-          <Coffee size={38} />
-          <span>Fresh since 2026</span>
+        <div className="dashboard-hero-actions">
+          <button type="button" className="hero-action" onClick={() => setView("storefront")}><Store size={18} /> Open counter</button>
+          <button type="button" className="hero-action hero-action-secondary" onClick={() => setView("monthly")}><CalendarDays size={18} /> Monthly report</button>
         </div>
       </section>
-      <ReportDateFilter value={reportDate} onChange={setReportDate} />
+      <MonthPicker month={reportMonth} onChange={setReportMonth} />
       <div className="metric-grid">
         {cards.map(
           ({ label, value, detail, icon: Icon, tone, plain, wide }) => (
@@ -1002,7 +1024,7 @@ function Dashboard({
           <div className="panel-head">
             <div>
               <span>Recent orders</span>
-              <h3>Kitchen queue</h3>
+              <h3>Orders this month</h3>
             </div>
             <button onClick={() => setView("orders")}>
               View all <ChevronRight size={16} />
@@ -1016,8 +1038,8 @@ function Dashboard({
             ) : (
               <Empty
                 icon={<ShoppingBag />}
-                title="No orders yet"
-                text="Create the first order when a customer arrives."
+                title="No orders this month"
+                text="Orders recorded during the selected month will appear here."
               />
             )}
           </div>
@@ -1061,20 +1083,13 @@ function Dashboard({
           </button>
         </div>
       </section>
-      <Insights data={data} />
+      <Insights data={data} month={reportMonth} />
     </div>
   );
 }
 
-function Insights({ data }: { data: ShopData }) {
-  const [period, setPeriod] = useState<"day" | "week" | "month">("week");
-  const days = period === "day" ? 1 : period === "week" ? 7 : 30;
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - (days - 1));
-  cutoff.setHours(0, 0, 0, 0);
-  const periodOrders = data.orders.filter(
-    (order) => new Date(order.createdAt) >= cutoff,
-  );
+function Insights({ data, month }: { data: ShopData; month: string }) {
+  const periodOrders = data.orders;
   const orderIds = new Set(periodOrders.map((order) => order.id));
   const topItems = Object.values(
     data.orderItems
@@ -1093,7 +1108,7 @@ function Insights({ data }: { data: ShopData }) {
   const expenses = Object.entries(
     data.transactions
       .filter(
-        (item) => item.type === "expense" && new Date(item.createdAt) >= cutoff,
+        (item) => item.type === "expense",
       )
       .reduce<Record<string, number>>((groups, item) => {
         groups[item.category] = (groups[item.category] ?? 0) + item.amount;
@@ -1110,18 +1125,7 @@ function Insights({ data }: { data: ShopData }) {
       <div className="section-title-row">
         <div>
           <p className="eyebrow">Business insights</p>
-          <h2>What is moving today</h2>
-        </div>
-        <div className="period-tabs" aria-label="Analytics period">
-          {(["day", "week", "month"] as const).map((value) => (
-            <button
-              className={period === value ? "active" : ""}
-              key={value}
-              onClick={() => setPeriod(value)}
-            >
-              {value}
-            </button>
-          ))}
+          <h2>{monthLabel(month)} insights</h2>
         </div>
       </div>
       <div className="insights-grid">
@@ -2104,13 +2108,10 @@ function ReportDateFilter({
           onChange={(event) => onChange(event.target.value)}
         />
       </label>
-      {value ? (
-        <button className="text-button" onClick={() => onChange("")}>
-          Show all dates
-        </button>
-      ) : (
-        <span>Showing all recorded dates</span>
-      )}
+      <div className="date-presets" aria-label="Report date presets">
+        <button type="button" className="text-button" aria-pressed={value === dateKey(new Date())} onClick={() => onChange(dateKey(new Date()))}>Today</button>
+        <button type="button" className="text-button" aria-pressed={!value} onClick={() => onChange("")}>All dates</button>
+      </div>
     </div>
   );
 }

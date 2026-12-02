@@ -1,0 +1,221 @@
+/* Irani workspace: SchoolDB-inspired indigo, neutral surfaces and accessible
+   controls. Irani's cup mark and food imagery remain its own brand. */
+:root {
+  --ir-font: "Geist", "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --ir-primary: #4f46e5;
+  --ir-primary-strong: #4338ca;
+  --ir-primary-text: #fff;
+  --ir-accent: #eef2ff;
+  --ir-accent-text: #3730a3;
+  --ir-bg: #f5f7fb;
+  --ir-surface: #fff;
+  --ir-muted: #f1f4f9;
+  --ir-text: #182234;
+  --ir-subtle: #526175;
+  --ir-border: #dce3ed;
+  --ir-ring: #6366f1;
+  --ir-shadow: 0 3px 12px rgba(30,41,59,.06);
+}
+html, body { background: var(--ir-bg); font-family: var(--ir-font); }
+body::before { display: none; }
+.app-shell {
+  --display: var(--ir-font);
+  --ink: var(--ir-text);
+  --coffee: var(--ir-primary);
+  --espresso: var(--ir-primary-strong);
+  --brown: var(--ir-accent-text);
+  --brown-2: var(--ir-accent-text);
+  --tea: #a78bfa;
+  --gold: #c58b35;
+  --gold-light: #f5d79b;
+  --paper-light: var(--ir-surface);
+  --line: var(--ir-border);
+  background: var(--ir-bg);
+  color: var(--ir-text);
+  font-family: var(--ir-font);
+}
+.app-shell.theme-dark {
+  color-scheme: dark;
+  --ir-primary: #6366f1;
+  --ir-primary-strong: #4f46e5;
+  --ir-accent: #26294d;
+  --ir-accent-text: #c7d2fe;
+  --ir-bg: #101624;
+  --ir-surface: #172132;
+  --ir-muted: #202c40;
+  --ir-text: #f1f5f9;
+  --ir-subtle: #b5c1d1;
+  --ir-border: #36445a;
+  --ir-ring: #a5b4fc;
+  --ir-shadow: 0 4px 16px rgba(0,0,0,.16);
+  --ink: var(--ir-text);
+  --coffee: var(--ir-primary);
+  --espresso: var(--ir-primary-strong);
+  --brown: var(--ir-accent-text);
+  --brown-2: var(--ir-accent-text);
+  --paper-light: var(--ir-surface);
+  --line: var(--ir-border);
+}
+@media screen {
+  .app-shell .workspace, .app-shell.theme-dark .workspace { background: var(--ir-bg); }
+  .app-shell .sidebar, .app-shell .topbar, .app-shell.theme-dark .sidebar, .app-shell.theme-dark .topbar {
+    background: var(--ir-surface); border-color: var(--ir-border); box-shadow: var(--ir-shadow);
+  }
+  .app-shell .shop-brand, .app-shell .owner-card, .app-shell .shop-status,
+  .app-shell.theme-dark :is(.shop-brand,.owner-card,.shop-status) {
+    background: var(--ir-muted); border-color: var(--ir-border); box-shadow: none;
+  }
+  .app-shell :is(.shop-brand strong,.owner-card strong,.topbar h1), .app-shell.theme-dark :is(.shop-brand strong,.owner-card strong,.topbar h1) { color: var(--ir-text); }
+  .app-shell :is(.shop-brand small,.shop-status small,.owner-card small,.topbar p,.side-nav::before) { color: var(--ir-subtle); }
+  .app-shell .owner-avatar, .app-shell .profile-avatar { color: var(--ir-accent-text); background: var(--ir-accent); box-shadow: none; }
+  .app-shell .side-nav button, .app-shell.theme-dark .side-nav button { color: var(--ir-subtle); font-size: 13px; }
+  .app-shell .side-nav button:hover, .app-shell.theme-dark .side-nav button:hover { color: var(--ir-accent-text); background: var(--ir-accent); border-color: transparent; }
+  .app-shell .side-nav button.active, .app-shell.theme-dark .side-nav button.active {
+    background: var(--ir-primary-strong); border-color: var(--ir-primary-strong); color: #fff; box-shadow: 0 4px 12px rgba(67,56,202,.22);
+  }
+  .app-shell .side-nav button.active b { color: var(--ir-accent-text); background: var(--ir-accent); }
+  .app-shell :is(.sidebar-toggle,.theme-button,.search-button,.refresh-button,.mobile-menu,.install-button,.profile-trigger,.secondary),
+  .app-shell.theme-dark :is(.sidebar-toggle,.theme-button,.search-button,.refresh-button,.mobile-menu,.profile-trigger,.secondary) {
+    color: var(--ir-subtle); background: var(--ir-surface); border-color: var(--ir-border); box-shadow: none;
+  }
+  .app-shell :is(.sidebar-toggle,.theme-button,.search-button,.refresh-button,.mobile-menu,.install-button,.profile-trigger,.secondary):hover:not(:disabled),
+  .app-shell.theme-dark :is(.sidebar-toggle,.theme-button,.search-button,.refresh-button,.mobile-menu,.profile-trigger,.secondary):hover:not(:disabled) {
+    color: var(--ir-accent-text); background: var(--ir-accent); border-color: var(--ir-ring);
+  }
+  .app-shell :is(.quick-order,.primary,.modal-submit,.checkout-btn), .app-shell .expense-summary .primary {
+    background: var(--ir-primary-strong); color: #fff; border-color: var(--ir-primary-strong); box-shadow: 0 4px 12px rgba(67,56,202,.18);
+  }
+  .app-shell :is(.quick-order,.primary,.modal-submit,.checkout-btn):hover:not(:disabled) { background: var(--ir-primary); }
+  .app-shell .welcome {
+    min-height: 185px; padding: clamp(20px,3vw,34px); align-items: center; border: 0;
+    background: linear-gradient(105deg,#25245d 0%,#4338ca 52%,rgba(36,35,85,.78) 100%),url('/irani-tea-banner.png') center/cover;
+    color: #fff; box-shadow: var(--ir-shadow); gap: 20px;
+  }
+  .app-shell .welcome::after { display: none; }
+  .app-shell .welcome .eyebrow { color: #e0e7ff; }
+  .app-shell .welcome p:last-child { color: #e0e7ff; line-height: 1.6; }
+  .dashboard-hero-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex-shrink: 0; }
+  .hero-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; border-radius: 10px; color: #312e81; background: #fff; border: 1px solid #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .hero-action-secondary { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.55); }
+  .hero-action:hover { box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+  .app-shell .metric > strong { font-variant-numeric: tabular-nums; }
+  .app-shell :is(.metric,.panel,.menu-item,.daily-close,.daily-report,.expense-card,.basket,.biz-stat,.biz-panel,.entry-modal,.command-dialog,.profile-dropdown,.confirm-dialog,.payment-summary article),
+  .app-shell.theme-dark :is(.metric,.panel,.menu-item,.daily-close,.daily-report,.expense-card,.basket,.biz-stat,.biz-panel,.entry-modal,.command-dialog,.profile-dropdown,.confirm-dialog,.payment-summary article) {
+    background: var(--ir-surface); border-color: var(--ir-border); color: var(--ir-text); box-shadow: var(--ir-shadow); border-radius: 15px;
+  }
+  .app-shell :is(.metric > span,.metric > small,.panel-head span,.page-tools p,.menu-copy span,.menu-copy small,.quick-panel button small,.eyebrow,.mini-empty,.empty-state,.table-pagination,.biz-stat small,.biz-stat > span:not(.biz-stat-icon),.biz-table td small,.biz-panel-title small,.biz-heading > div > p:last-child,.biz-field > span,.report-date small) { color: var(--ir-subtle); }
+  .app-shell :is(.menu-copy h3,.counter-heading h2,.biz-heading h2,.daily-close-title h3) { font-family: var(--ir-font); color: var(--ir-text); letter-spacing: -.025em; }
+  .app-shell .counter-heading h2 { font-size: clamp(25px,3vw,34px); }
+  .app-shell :is(.table-head,.biz-table th,.command-footer), .app-shell.theme-dark :is(.table-head,.biz-table th,.command-footer) { background: var(--ir-muted); color: var(--ir-subtle); border-color: var(--ir-border); }
+  .app-shell :is(.table-row,.biz-table td,.panel-head,.transaction,.order-row,.basket-line) { border-color: var(--ir-border); }
+  .app-shell :is(.table-row:hover,.quick-panel > button:hover,.command-section button:hover,.profile-dropdown button:hover) { background: var(--ir-accent); }
+  .app-shell :is(.report-toolbar,.page-date-filter,.search-field,.counter-search,.period-tabs,.biz-tabs,.quantity-stepper,.stock-stepper),
+  .app-shell.theme-dark :is(.report-toolbar,.page-date-filter,.search-field,.counter-search,.period-tabs,.biz-tabs,.quantity-stepper,.stock-stepper) { color: var(--ir-subtle); background: var(--ir-muted); border-color: var(--ir-border); }
+  .app-shell :is(.report-toolbar label,.entry-modal label,.panel-head button,.text-button,.counter-heading span) { color: var(--ir-accent-text); }
+  .app-shell :is(.entry-modal input,.entry-modal select,.report-toolbar input,.biz-field input,.biz-field select,.biz-report-filter label,.counter-categories button,.payment-choice button),
+  .app-shell.theme-dark :is(.entry-modal input,.entry-modal select,.report-toolbar input,.biz-field input,.biz-field select,.biz-report-filter label,.counter-categories button,.payment-choice button) { background: var(--ir-surface); border-color: var(--ir-border); color: var(--ir-text); }
+  .app-shell :is(.period-tabs button,.biz-tabs button) { color: var(--ir-subtle); }
+  .app-shell :is(.period-tabs button.active,.biz-tabs button.active,.counter-categories button.active,.payment-choice button.active),
+  .app-shell.theme-dark :is(.period-tabs button.active,.biz-tabs button.active,.counter-categories button.active,.payment-choice button.active) { background: var(--ir-primary-strong); color: #fff; border-color: var(--ir-primary-strong); }
+  .app-shell .counter-menu button, .app-shell.theme-dark .counter-menu button { background: var(--ir-surface); border-color: var(--ir-border); color: var(--ir-text); }
+  .app-shell .counter-menu button.selected, .app-shell.theme-dark .counter-menu button.selected { background: var(--ir-accent); border-color: var(--ir-ring); box-shadow: inset 0 0 0 1px var(--ir-ring); }
+  .app-shell .counter-menu button::after { display: none; }
+  .app-shell .stock-stepper button { background: var(--ir-accent); color: var(--ir-accent-text); }
+  .app-shell .modal-head, .app-shell :is(.cash-hero,.expense-summary) { background: linear-gradient(115deg,#312e81,#4338ca); color: #fff; border-color: #4338ca; box-shadow: var(--ir-shadow); }
+  .app-shell :is(.cash-hero span,.expense-summary span,.cash-hero small,.expense-summary small) { color: #e0e7ff; }
+  .app-shell :is(.empty-state > span,.command-result-icon,.biz-stat-icon,.metric-icon.coffee,.quick-icon.coffee), .app-shell.theme-dark .command-result-icon { color: var(--ir-accent-text); background: var(--ir-accent); }
+  .app-shell :is(.status.completed,.status-dot.completed), .app-shell.theme-dark :is(.status.completed,.status-dot.completed) { background: var(--ir-muted); color: var(--ir-subtle); }
+  .app-shell :is(.status.ready,.status-dot.ready), .app-shell.theme-dark :is(.status.ready,.status-dot.ready) { background: #dcfce7; color: #166534; }
+  .app-shell .sync-state.synced { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
+  .app-shell.theme-dark .sync-state.synced { color: #bbf7d0; background: #17382e; border-color: #285b45; }
+  .app-shell .staff-mobile-nav button[aria-current="page"], .app-shell.theme-dark .staff-mobile-nav button[aria-current="page"] { color: var(--ir-accent-text); background: var(--ir-accent); }
+  .app-shell .pwa-update, .app-shell.theme-dark .pwa-update { color: var(--ir-text); background: var(--ir-surface); border-color: var(--ir-border); }
+  .app-shell .pwa-update button:not(.pwa-dismiss) { background: var(--ir-primary-strong); color: #fff; }
+  .date-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .app-shell .date-presets button { min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--ir-border); background: var(--ir-surface); }
+  .app-shell .date-presets button[aria-pressed="true"] { color: var(--ir-accent-text); background: var(--ir-accent); border-color: var(--ir-ring); }
+  .app-shell :is(button,a,input,select,textarea):focus-visible, .auth-page :is(button,a,input):focus-visible { outline: 3px solid var(--ir-ring); outline-offset: 3px; }
+  .app-shell :is(.counter-search,.auth-phone-field):focus-within, .app-shell .entry-modal :is(input,select):focus, .app-shell .biz-field :is(input,select):focus { border-color: var(--ir-ring); box-shadow: 0 0 0 3px rgba(99,102,241,.16); }
+  .skip-link { position: fixed; top: 8px; left: 8px; z-index: 150; transform: translateY(-160%); padding: 12px 18px; border-radius: 8px; color: #fff; background: #3730a3; }
+  .skip-link:focus { transform: none; }
+  .auth-page, .auth-loading { font-family: var(--ir-font); --display: var(--ir-font); color: var(--ir-text); background: radial-gradient(ellipse at 10% 15%,#e0e7ff,transparent 50%),var(--ir-bg); }
+  .auth-brand h1 { font-size: clamp(38px,5vw,62px); letter-spacing: -.055em; }
+  .auth-brand :is(p,span), .auth-footer, .auth-heading p, .auth-help, .auth-sent, .auth-form > label { color: var(--ir-subtle); }
+  .auth-card { background: var(--ir-surface); border-color: var(--ir-border); box-shadow: 0 16px 48px rgba(30,41,59,.10); border-radius: 20px; }
+  .auth-heading { border-color: var(--ir-border); }
+  .auth-heading > span, .auth-submit { background: var(--ir-primary-strong); color: #fff; border-color: var(--ir-primary-strong); box-shadow: none; }
+  .auth-heading h2 { font-size: clamp(21px,3vw,27px); letter-spacing: -.03em; }
+  .auth-phone-field,.auth-otp,.auth-accounts button { color: var(--ir-text); background: var(--ir-surface); border-color: var(--ir-border); }
+  .auth-phone-field input,.auth-phone-field span,.auth-sent strong { color: var(--ir-text); }
+  .auth-phone-field:focus-within,.auth-otp:focus { border-color: var(--ir-ring); box-shadow: 0 0 0 3px rgba(99,102,241,.16); }
+  .auth-links button,.auth-phone-field svg,.auth-account-loader { color: var(--ir-accent-text); }
+  .auth-accounts button:hover { background: var(--ir-accent); border-color: var(--ir-ring); }
+  @media (max-width: 700px) {
+    .app-shell .welcome { align-items: stretch; flex-direction: column; min-height: auto; }
+    .dashboard-hero-actions { flex-direction: row; flex-wrap: wrap; }
+    .hero-action { flex: 1 1 130px; }
+    .app-shell .side-nav button { min-height: 46px; }
+  }
+}
+@media print {
+  .skip-link { display: none !important; }
+  .app-shell.theme-dark .receipt-modal { color-scheme: light; background: #fff !important; color: #111827 !important; }
+  .app-shell.theme-dark .receipt-modal :is(h2,p,span,small,strong) { color: #111827 !important; }
+}
+
+/* Month-wise dashboard and financial reporting */
+.app-shell .monthly-report { display: grid; gap: 16px; }
+.app-shell .monthly-heading, .app-shell .monthly-picker, .app-shell .monthly-metrics { margin: 0; }
+.app-shell .monthly-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.app-shell .monthly-metrics .metric > strong { font-size: clamp(19px,2.2vw,28px); overflow-wrap: anywhere; }
+.app-shell .monthly-note { color: var(--ir-subtle); font-size: 12px; line-height: 1.6; margin: 0; padding: 4px 0; }
+.app-shell .monthly-report .panel > .monthly-note { padding: 14px 20px; }
+.app-shell .monthly-chart-scroll,.app-shell .monthly-table-scroll { overflow-x: auto; }
+.app-shell .monthly-chart { display: flex; align-items: end; gap: 8px; padding: 24px 20px 10px; min-width: min-content; }
+.app-shell .monthly-chart-day { flex: 1 0 24px; display: grid; gap: 7px; text-align: center; color: var(--ir-subtle); }
+.app-shell .monthly-bars { height: 150px; display: flex; align-items: end; justify-content: center; gap: 3px; border-bottom: 1px solid var(--ir-border); }
+.app-shell .monthly-bars i { width: 42%; max-width: 15px; background: #6366f1; border-radius: 3px 3px 0 0; }
+.app-shell .monthly-bars i + i { background: #ea765e; }
+.app-shell .monthly-legend { display: flex; justify-content: center; gap: 20px; padding: 10px 16px 20px; font-size: 12px; color: var(--ir-subtle); }
+.app-shell .monthly-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.app-shell .monthly-legend i { width: 10px; height: 10px; border-radius: 3px; background: #6366f1; }
+.app-shell .monthly-legend span + span i { background: #ea765e; }
+.app-shell .monthly-table { width: 100%; min-width: 730px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.app-shell .monthly-table :is(th,td) { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--ir-border); white-space: nowrap; }
+.app-shell .monthly-table th:first-child { text-align: left; }
+.app-shell .monthly-table :is(thead,tfoot) { background: var(--ir-muted); color: var(--ir-text); font-weight: 700; }
+.app-shell .monthly-table tbody tr:hover { background: var(--ir-accent); }
+.app-shell .monthly-table .monthly-negative { color: #b91c1c; }
+.app-shell.theme-dark .monthly-table .monthly-negative { color: #fca5a5; }
+@media (max-width: 700px) { .app-shell .monthly-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Cross-screen audit: remaining legacy surfaces and narrow phone headers. */
+@media screen {
+  .app-shell .closing-grid > :is(div,label) { background: var(--ir-muted); color: var(--ir-subtle); border-color: var(--ir-border); }
+  .app-shell .closing-grid input { border-color: var(--ir-border); }
+  .app-shell .closing-grid .short strong { color: #b91c1c; }
+  .app-shell.theme-dark .closing-grid .short strong { color: #fca5a5; }
+  .app-shell.theme-dark .closing-grid .balanced strong { color: #86efac; }
+  .app-shell.theme-dark .closing-grid .over strong { color: #fde68a; }
+  .app-shell .counter-item-icon { color: var(--ir-accent-text); background: var(--ir-accent); border-color: var(--ir-border); box-shadow: none; }
+  .app-shell .counter-item-top small, .app-shell .ranking-list span small, .app-shell .stock-alert-list span small, .app-shell .expense-card small, .app-shell .receipt-meta, .app-shell .receipt-brand p, .app-shell .receipt-lines span small, .app-shell .receipt-payment { color: var(--ir-subtle); }
+  .app-shell .counter-item-foot em, .app-shell .ranking-list > div > b { color: var(--ir-accent-text); background: var(--ir-accent); border-color: var(--ir-border); }
+  .app-shell .receipt-modal, .app-shell.theme-dark .receipt-modal { color: var(--ir-text); background: var(--ir-surface); border-color: var(--ir-border); }
+  .app-shell .receipt-close { color: var(--ir-subtle); background: var(--ir-muted); }
+  .app-shell .payment-badge.cash, .app-shell .payment-icon.cash { background: #dcfce7; color: #166534; }
+  .app-shell .payment-badge.online, .app-shell .payment-icon.online, .app-shell .payment-icon.total { background: var(--ir-accent); color: var(--ir-accent-text); }
+  .app-shell .side-nav::before { color: var(--ir-subtle); }
+  .app-shell .side-nav { flex-shrink: 0; }
+  .app-shell .owner-card > div { min-width: 0; overflow-wrap: anywhere; }
+  .app-shell .metric > strong { overflow-wrap: anywhere; }
+  .app-shell .staff-mobile-nav, .app-shell.theme-dark .staff-mobile-nav { background: var(--ir-surface); border-color: var(--ir-border); }
+  .app-shell .staff-mobile-nav button { color: var(--ir-subtle); }
+  @media (max-width: 520px) {
+    .app-shell .topbar { flex-wrap: wrap; }
+    .app-shell .topbar-title { flex: 1 1 auto; min-width: 0; }
+    .app-shell .topbar-title h1 { overflow-wrap: anywhere; }
+    .app-shell .top-actions { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+    .app-shell .monthly-heading { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .app-shell .monthly-picker label { width: 100%; }
+  }
+}

@@ -5,6 +5,7 @@ import "./globals.css";
 import "./premium.css";
 import "./business.css";
 import "./pwa.css";
+import "./schooldb-workspace.css";
 
 export const metadata: Metadata = {
   applicationName: "Irani Tea",
@@ -17,15 +18,15 @@ export const metadata: Metadata = {
     title: "Irani Tea",
   },
   icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
     apple: "/icons/icon-192.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#180808",
-  colorScheme: "light",
+  themeColor: "#4f46e5",
+  colorScheme: "light dark",
   viewportFit: "cover",
 };
 
