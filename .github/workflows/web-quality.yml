@@ -69,7 +69,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Monthly reporting tests
-        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs
+        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs
       - name: Finance migration and concurrency integration test
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/irani_test

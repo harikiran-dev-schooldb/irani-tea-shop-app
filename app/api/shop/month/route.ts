@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gte, lt, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { dailyClosings, menuItems, orders, orderItems, transactions } from "@/db/schema";
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     // join ensures every line belongs to an order in the requested month.
     const [menu, orderRows, lines, entries, closings] = await Promise.all([
       db.select().from(menuItems).orderBy(menuItems.name),
-      db.select().from(orders).where(and(gte(orders.createdAt,start),lt(orders.createdAt,end))).orderBy(desc(orders.createdAt)),
+      db.select({...getTableColumns(orders),refunded:sql<boolean>`exists(select 1 from order_refunds r where r.order_id=${orders.id})`,protectedReceipt:sql<boolean>`exists(select 1 from checkout_requests c where c.order_id=${orders.id})`}).from(orders).where(and(gte(orders.createdAt,start),lt(orders.createdAt,end))).orderBy(desc(orders.createdAt)),
       db.select({ id:orderItems.id,orderId:orderItems.orderId,menuItemId:orderItems.menuItemId,name:orderItems.name,quantity:orderItems.quantity,unitPrice:orderItems.unitPrice })
         .from(orderItems).innerJoin(orders,eq(orderItems.orderId,orders.id)).where(and(gte(orders.createdAt,start),lt(orders.createdAt,end))),
       db.select().from(transactions).where(and(gte(transactions.createdAt,start),lt(transactions.createdAt,end))).orderBy(desc(transactions.createdAt)),

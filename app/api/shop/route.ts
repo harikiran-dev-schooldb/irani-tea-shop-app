@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { randomUUID, createHash } from "node:crypto";
 import { checkoutIntent, checkoutFingerprint } from "@/lib/pos-checkout";
@@ -15,9 +15,11 @@ import {
   transactions,
   staffAudit,
   checkoutRequests,
+  orderRefunds,
 } from "@/db/schema";
 import { starterMenu } from "@/lib/shop-data";
 import { authorizeShopRequest } from "@/lib/shop-auth";
+import { businessDateKey } from "@/lib/monthly-report";
 import { canUseShopAction, type ShopRole } from "@/lib/shop-permissions";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +77,7 @@ async function readShop(role:ShopRole, createdOrderId?:string) {
     menu = await db.select().from(menuItems).orderBy(menuItems.category, menuItems.name);
   }
   const [orderRows, orderItemRows, transactionRows, closingRows] = await Promise.all([
-    db.select().from(orders).orderBy(desc(orders.createdAt)).limit(250),
+    db.select({...getTableColumns(orders),refunded:sql<boolean>`exists(select 1 from order_refunds r where r.order_id=${orders.id})`,protectedReceipt:sql<boolean>`exists(select 1 from checkout_requests c where c.order_id=${orders.id})`}).from(orders).orderBy(desc(orders.createdAt)).limit(250),
     db.select().from(orderItems).limit(1000),
     db.select().from(transactions).orderBy(desc(transactions.createdAt)).limit(500),
     db.select().from(dailyClosings).orderBy(desc(dailyClosings.businessDate)).limit(365),
@@ -119,7 +121,7 @@ export async function POST(request: Request) {
       const linked=kind.startsWith("transaction-")?(await db.select({orderId:transactions.orderId}).from(transactions).where(eq(transactions.id,targetId)))[0]?.orderId:targetId;
       if(linked){
         const [protectedOrder]=await db.select({id:checkoutRequests.id}).from(checkoutRequests).where(eq(checkoutRequests.orderId,linked)).limit(1);
-        if(protectedOrder)return NextResponse.json({error:"Confirmed POS receipts cannot be edited or deleted. Use a controlled refund workflow when available."},{status:409});
+        if(protectedOrder)return NextResponse.json({error:"Confirmed POS receipts cannot be edited or deleted. Use the owner refund workflow."},{status:409});
       }
     }
     if (kind === "menu") {
@@ -308,6 +310,8 @@ export async function POST(request: Request) {
       if(intent){const replay=await acknowledge();if(replay)return replay;throw new Error("Checkout saved but confirmation unavailable. Retry the same request.");}
       createdOrderId = orderId;
     } else if (kind === "order-status") {
+      const [refunded]=await db.select({id:orderRefunds.id}).from(orderRefunds).where(eq(orderRefunds.orderId,cleanText(payload.id))).limit(1);
+      if(refunded)return NextResponse.json({error:"Refunded orders cannot be advanced."},{status:409});
       const status = cleanText(payload.status);
       if (!(["preparing", "ready", "completed"] as string[]).includes(status)) throw new Error("Invalid order status.");
       await db.update(orders).set({ status: status as "preparing" | "ready" | "completed" }).where(eq(orders.id, cleanText(payload.id)));
@@ -405,7 +409,11 @@ export async function POST(request: Request) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(businessDate))
         throw new Error("Choose a valid closing date.");
       const openingCash = nonNegativeNumber(payload.openingCash, "Opening cash");
-      const expectedCash = Number(payload.expectedCash);
+      const start=new Date(businessDate+"T00:00:00+05:30");
+      if(!Number.isFinite(start.getTime())||businessDateKey(start)!==businessDate)throw new Error("Choose a valid closing date.");
+      const end=new Date(start.getTime()+86400000);
+      const [cash]=await db.select({net:sql<string>`coalesce(sum(case when ${transactions.type}='sale' and ${transactions.paymentMode}<>'online' then ${transactions.amount} when ${transactions.type}='expense' then -${transactions.amount} else 0 end),0)`}).from(transactions).where(sql`${transactions.createdAt}>=${start.toISOString()}::timestamptz and ${transactions.createdAt}<${end.toISOString()}::timestamptz`);
+      const expectedCash=openingCash+Number(cash?.net??0);
       const actualCash = nonNegativeNumber(payload.actualCash, "Actual cash");
       if (!Number.isFinite(expectedCash)) throw new Error("Expected cash is invalid.");
       const values = {

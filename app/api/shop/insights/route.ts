@@ -47,7 +47,7 @@ export async function GET(request: Request) {
         date: transactionDay,
         type: transactions.type,
         paymentMode: transactions.paymentMode,
-        amount: sql<number>`coalesce(sum(${transactions.amount}), 0)::integer`,
+        amount: sql<number>`coalesce(sum(${transactions.amount}), 0)::bigint`,
       }).from(transactions)
         .where(and(gte(transactions.createdAt, start), lt(transactions.createdAt, end)))
         .groupBy(transactionDay, transactions.type, transactions.paymentMode),
@@ -131,7 +131,7 @@ export async function GET(request: Request) {
       from, to, totals, daily, 
       topProducts: topProducts.map((item) => ({ name: item.name, quantity: Number(item.quantity), revenue: Number(item.revenue) })),
       configuredRecipeLines: Number(recipeCount[0]?.count ?? 0),
-      accountingNote: "Ingredient purchases replenish inventory; consumption costs and wastage are expensed in profit. Avoid recording the same purchase as a separate operating expense.",
+      accountingNote: "Revenue is net of refunds recorded in the selected period. Original consumption costs remain; top products show gross order-line values. Ingredient purchases replenish inventory; avoid recording the same purchase as a separate operating expense.",
     };
     if (url.searchParams.get("format") === "csv") {
       const lines = [

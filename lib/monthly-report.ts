@@ -31,7 +31,7 @@ export function monthlySummary(transactions: Transaction[]) {
   for (const transaction of transactions) {
     if (transaction.type === "expense") expenses += transaction.amount;
     else if (transaction.type === "sale") {
-      saleCount++;
+      if(transaction.amount>0)saleCount++;
       if (transaction.paymentMode === "online") online += transaction.amount;
       else cash += transaction.amount;
     }

@@ -27,8 +27,9 @@ export default function MonthlyReport({ data, month, onMonthChange }: { data: Sh
   const totals = monthlySummary(data.transactions);
   const days = monthlyDays(data.transactions, month);
   const max = Math.max(1, ...days.flatMap((day) => [day.sales, day.expenses]));
+  const refunds=data.transactions.filter(t=>t.type==="sale"&&t.amount<0).reduce((n,t)=>n-t.amount,0);
   const cards = [
-    { label: "Total sales", value: totals.sales, icon: TrendingUp, tone: "coffee" },
+    { label: "Net sales", value: totals.sales, icon: TrendingUp, tone: "coffee" },
     { label: "Cash sales", value: totals.cash, icon: Banknote, tone: "gold" },
     { label: "UPI / Online", value: totals.online, icon: Smartphone, tone: "blue" },
     { label: "Expenses", value: totals.expenses, icon: TrendingDown, tone: "red" },
@@ -37,7 +38,7 @@ export default function MonthlyReport({ data, month, onMonthChange }: { data: Sh
   ];
   function downloadCsv() {
     const rows = [
-      ["Date", "Cash sales", "UPI sales", "Total sales", "Expenses", "Cash balance", "Net", "Sale entries"],
+      ["Date", "Cash sales", "UPI sales", "Net sales", "Expenses", "Cash balance", "Net", "Sale entries"],
       ...days.map((day) => [day.date, day.cash, day.online, day.sales, day.expenses, day.cashBalance, day.net, day.saleCount]),
       ["TOTAL", totals.cash, totals.online, totals.sales, totals.expenses, totals.cashBalance, totals.net, totals.saleCount],
     ];
@@ -63,14 +64,14 @@ export default function MonthlyReport({ data, month, onMonthChange }: { data: Sh
           </article>
         ))}
       </div>
-      <p className="monthly-note">Cash balance = cash sales minus recorded expenses. Monthly net = total sales minus recorded expenses, not inventory-adjusted profit. All dates use IST.</p>
+      <p className="monthly-note">Net sales include refunds recorded in this month ({money(refunds)}). Cash balance = net cash sales minus recorded expenses. Monthly net is not inventory-adjusted profit. All dates use IST. Negative daily sales are shown in the table; bars show positive values only.</p>
       <section className="panel monthly-trend">
         <div className="panel-head"><div><span>Daily performance</span><h3>Sales vs expenses</h3></div></div>
         <div className="monthly-chart-scroll">
           <div className="monthly-chart" aria-label="Daily sales and expenses chart; exact values in the table below">
             {days.map((day) => (
               <div className="monthly-chart-day" key={day.date} title={day.date + ": Sales " + money(day.sales) + ", expenses " + money(day.expenses)}>
-                <div className="monthly-bars"><i style={{ height: (day.sales / max * 100) + "%" }} /><i style={{ height: (day.expenses / max * 100) + "%" }} /></div>
+                <div className="monthly-bars"><i style={{ height: (Math.max(0,day.sales) / max * 100) + "%" }} /><i style={{ height: (day.expenses / max * 100) + "%" }} /></div>
                 <small>{Number(day.date.slice(-2))}</small>
               </div>
             ))}
