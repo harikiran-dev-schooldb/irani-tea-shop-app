@@ -47,7 +47,9 @@ import ShopCommandMenu from "@/components/ShopCommandMenu";
 import BusinessHub from "@/components/BusinessHub";
 import PwaUpdateNotice from "@/components/PwaUpdateNotice";
 import MonthlyReport, { MonthPicker } from "@/components/MonthlyReport";
-import { businessDateKey, monthKey, monthLabel, monthlySummary, scopeMonth } from "@/lib/monthly-report";
+import { businessDateKey, monthKey, monthLabel, monthlySummary } from "@/lib/monthly-report";
+import MonthReportGate from "@/components/MonthReportGate";
+import AnalyticsHub from "@/components/AnalyticsHub";
 import type {
   DailyClosing,
   MenuItem,
@@ -76,7 +78,8 @@ type View =
   | "storefront"
   | "inventory"
   | "profit"
-  | "monthly";
+  | "monthly"
+  | "analytics";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -98,6 +101,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "menu", label: "Menu", icon: BookOpen },
   { id: "cashflow", label: "Sales report", icon: WalletCards },
   { id: "monthly", label: "Monthly report", icon: CalendarDays },
+  { id: "analytics", label: "Business analytics", icon: BarChart3 },
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
@@ -541,8 +545,6 @@ function ShopManager() {
     .filter((item) => item.type === "expense")
     .reduce((sum, item) => sum + item.amount, 0);
   const balance = cashSales - expenses;
-  const monthData = scopeMonth(data, reportMonth);
-  const monthTotals = monthlySummary(monthData.transactions);
   const activeOrders = data.orders.filter(
     (order) => order.status !== "completed",
   );
@@ -764,22 +766,16 @@ function ShopManager() {
             <span>Opening your shop…</span>
           </div>
         ) : null}
-        {!loading && view === "dashboard" ? (
-          <Dashboard
-            data={monthData}
-            sales={monthTotals.sales}
-            expenses={monthTotals.expenses}
-            balance={monthTotals.cashBalance}
-            overallNet={monthTotals.net}
-            reportMonth={reportMonth}
-            setReportMonth={setReportMonth}
-            setView={setView}
-            open={setModal}
-          />
+        {!loading && (view === "dashboard" || view === "monthly") ? (
+          <MonthReportGate month={reportMonth} revision={data} onMonthChange={setReportMonth}>
+            {(monthData) => {
+              const totals=monthlySummary(monthData.transactions);
+              return view==="dashboard" ? <Dashboard data={monthData} sales={totals.sales} expenses={totals.expenses} balance={totals.cashBalance} overallNet={totals.net} reportMonth={reportMonth} setReportMonth={setReportMonth} setView={setView} open={setModal}/> :
+                <MonthlyReport data={monthData} month={reportMonth} onMonthChange={setReportMonth}/>;
+            }}
+          </MonthReportGate>
         ) : null}
-        {!loading && view === "monthly" ? (
-          <MonthlyReport data={monthData} month={reportMonth} onMonthChange={setReportMonth} />
-        ) : null}
+        {!loading && view === "analytics" ? <AnalyticsHub/> : null}
         {!loading && view === "orders" ? (
           <Orders
             orders={scopedOrders}

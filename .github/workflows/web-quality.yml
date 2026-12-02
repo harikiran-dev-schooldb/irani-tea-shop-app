@@ -53,7 +53,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Monthly reporting tests
-        run: node --experimental-strip-types --test tests/monthly-report.test.mjs
+        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs
       - name: Typecheck
         run: npx tsc --noEmit
       - name: Lint project

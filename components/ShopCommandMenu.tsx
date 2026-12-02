@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import type { MenuItem } from "@/lib/shop-data";
 
-type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit" | "monthly";
+type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit" | "monthly" | "analytics";
 
 type Props = {
   open: boolean;
@@ -36,6 +36,7 @@ const destinations = [
   { id: "menu", label: "Menu", description: "Prices, availability and stock", icon: BookOpen },
   { id: "cashflow", label: "Sales report", description: "Cash, UPI and daily closing", icon: WalletCards },
   { id: "monthly", label: "Monthly report", description: "Month-wise sales, expenses, net balance and CSV export", icon: CalendarDays },
+  { id: "analytics", label: "Business analytics", description: "Annual performance, peak hours, product rankings, stock forecast", icon: BarChart3 },
   { id: "expenses", label: "Expenses", description: "Review shop spending", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", description: "Point of sale and checkout", icon: Store },
   { id: "inventory", label: "Inventory", description: "Ingredients, recipes, purchases and wastage", icon: Package },
