@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgSequence,
   pgTable,
@@ -291,3 +292,14 @@ export const staffAudit = pgTable("staff_audit", {
   targetId: text("target_id").notNull(),
   createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
 },t=>[index("staff_audit_created_idx").on(t.createdAt)]);
+
+/** Immutable checkout acknowledgement. No cascading FK: a retry must never
+ * create another order even if a historical order is removed. */
+export const checkoutRequests = pgTable("checkout_requests",{
+  id:uuid("id").primaryKey(),
+  actorId:text("actor_id").notNull(),
+  fingerprint:text("fingerprint").notNull(),
+  orderId:uuid("order_id").notNull(),
+  receipt:jsonb("receipt").notNull().$type<import("../lib/pos-checkout").CheckoutReceipt>(),
+  createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[uniqueIndex("checkout_requests_order_unique").on(t.orderId)]);

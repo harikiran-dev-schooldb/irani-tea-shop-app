@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
+import { checkoutIntent, checkoutFingerprint } from "@/lib/pos-checkout";
 
 import { getDb } from "@/db";
 import {
@@ -13,6 +14,7 @@ import {
   orders,
   transactions,
   staffAudit,
+  checkoutRequests,
 } from "@/db/schema";
 import { starterMenu } from "@/lib/shop-data";
 import { authorizeShopRequest } from "@/lib/shop-auth";
@@ -112,6 +114,14 @@ export async function POST(request: Request) {
     const db = getDb();
     let createdOrderId: string | undefined;
 
+    if(["order-update","order-delete","transaction-update","transaction-delete"].includes(kind)){
+      const targetId=cleanText(payload.id);
+      const linked=kind.startsWith("transaction-")?(await db.select({orderId:transactions.orderId}).from(transactions).where(eq(transactions.id,targetId)))[0]?.orderId:targetId;
+      if(linked){
+        const [protectedOrder]=await db.select({id:checkoutRequests.id}).from(checkoutRequests).where(eq(checkoutRequests.orderId,linked)).limit(1);
+        if(protectedOrder)return NextResponse.json({error:"Confirmed POS receipts cannot be edited or deleted. Use a controlled refund workflow when available."},{status:409});
+      }
+    }
     if (kind === "menu") {
       const name = cleanText(payload.name);
       const category = cleanText(payload.category);
@@ -162,10 +172,21 @@ export async function POST(request: Request) {
         createdAt: transactionDate(payload.date, payload.time),
       });
     } else if (kind === "order") {
-      const customer = cleanText(payload.customer, "Walk-in") || "Walk-in";
+      const intent=payload.requestId===undefined?null:checkoutIntent(payload);
+      const fingerprint=intent?createHash("sha256").update(checkoutFingerprint(intent)).digest("hex"):null;
+      if(authorization.role==="cashier"&&!intent)return NextResponse.json({error:"Update the counter app before checkout."},{status:400});
+      const acknowledge=async()=>{
+        if(!intent)return null;
+        const [record]=await db.select().from(checkoutRequests).where(eq(checkoutRequests.id,intent.requestId));
+        if(!record)return null;
+        if(record.actorId!==authorization.userId||record.fingerprint!==fingerprint)return NextResponse.json({error:"Checkout ID is already in use. Do not create another sale."},{status:409});
+        return NextResponse.json({createdOrderId:record.orderId,checkoutReceipt:record.receipt},{headers:{"Cache-Control":"private, no-store"}});
+      };
+      const prior=await acknowledge();if(prior)return prior;
+      const customer = intent?"Walk-in":cleanText(payload.customer, "Walk-in") || "Walk-in";
       const paidBy = paymentMode(payload.paymentMode);
-      const createdAt = authorization.role==="cashier"?new Date():transactionDate(payload.date, payload.time) ?? new Date();
-      const rawLines = Array.isArray(payload.items) ? payload.items : [];
+      const createdAt = intent||authorization.role==="cashier"?new Date():transactionDate(payload.date, payload.time) ?? new Date();
+      const rawLines = intent?intent.items:Array.isArray(payload.items) ? payload.items : [];
       if (authorization.role==="cashier" && rawLines.length===0) throw new Error("Cashier orders must contain verified menu items.");
       if (rawLines.length > 100) throw new Error("An order can contain at most 100 different menu lines.");
       const lines = rawLines.map((entry) => {
@@ -231,7 +252,7 @@ export async function POST(request: Request) {
       const orderId = randomUUID();
       // Neon HTTP batch is atomic: order, payment, items, and inventory succeed
       // together. Concurrent stock shortages fail the final checks and roll back.
-      await db.batch([
+      try { await db.batch([
         db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt }),
         ...(authorization.role==="cashier"?[db.insert(staffAudit).values({actorId:authorization.userId,action:"counter-order",targetId:orderId})]:[]),
         db.insert(transactions).values({
@@ -275,7 +296,16 @@ export async function POST(request: Request) {
             where ${ingredients.id} = ${ingredientId} and ${ingredients.stockQty} >= 0
           ) then 1 else 0 end) as ingredient_stock_valid`),
         ),
-      ]);
+        ...(intent?[db.insert(checkoutRequests).values({
+          id:intent.requestId,actorId:authorization.userId,fingerprint:fingerprint!,orderId,
+          receipt:sql`jsonb_build_object('orderNo',(select order_no from orders where id=${orderId}::uuid),'createdAt',${createdAt.toISOString()}::text,'paymentMode',${paidBy}::text,'total',${total}::integer,'items',${JSON.stringify(verifiedLines.map(line=>({name:line.name,quantity:line.quantity,price:line.unitPrice})))}::jsonb)`,
+        })]:[]),
+      ]); } catch(error) {
+        // The unique request record is part of the same atomic batch. Any
+        // competing duplicate batch rolls back its sale and stock changes.
+        const replay=await acknowledge();if(replay)return replay;throw error;
+      }
+      if(intent){const replay=await acknowledge();if(replay)return replay;throw new Error("Checkout saved but confirmation unavailable. Retry the same request.");}
       createdOrderId = orderId;
     } else if (kind === "order-status") {
       const status = cleanText(payload.status);

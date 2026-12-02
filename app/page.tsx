@@ -53,6 +53,7 @@ import AnalyticsHub from "@/components/AnalyticsHub";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
 import { canUseView } from "@/lib/shop-permissions";
+import { readPending, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
   DailyClosing,
   MenuItem,
@@ -320,7 +321,9 @@ function ShopManager() {
     null,
   );
   const [signingOut, setSigningOut] = useState(false);
-  const cacheKey = user?.id ? `${storageKey}:${user.id}` : null;
+  const userId=user?.id;
+  const cacheKey = userId ? `${storageKey}:${userId}` : null;
+  const pendingCheckoutKey=userId?`irani-pos-pending-v1:${userId}`:null;
   const ownerName =
     user?.fullName || user?.primaryEmailAddress?.emailAddress || "Shop staff";
   const ownerRole =
@@ -344,7 +347,7 @@ function ShopManager() {
       }
       const fresh = normalizeData((await response.json()) as ShopData);
       setData(fresh);
-      if (cacheKey) { removePreference(`irani-tea-shop-data-v2:${user?.id}`); writePreference(cacheKey, JSON.stringify({ ...starterData, menu:fresh.menu })); }
+      if (cacheKey) { removePreference(`irani-tea-shop-data-v2:${userId}`); writePreference(cacheKey, JSON.stringify({ ...starterData, menu:fresh.menu })); }
       setSyncState("synced");
       setError("");
     } catch (loadError) {
@@ -378,7 +381,7 @@ function ShopManager() {
     } finally {
       setLoading(false);
     }
-  }, [getToken, cacheKey,user?.id]);
+  }, [getToken, cacheKey,userId]);
 
   const handleSignOut = useCallback(async () => {
     if (signingOut) return;
@@ -492,6 +495,12 @@ function ShopManager() {
     const result = (await response.json()) as ShopData & { error?: string };
     if (!response.ok)
       throw new Error(result.error || "Could not save this entry.");
+    if(result.checkoutReceipt){
+      // Acknowledgement is independent of the larger shop snapshot. A failed
+      // refresh must not turn a successful sale into a retry with a new ID.
+      void loadData();
+      return {...data,createdOrderId:result.createdOrderId,checkoutReceipt:result.checkoutReceipt};
+    }
     const normalized = normalizeData(result);
     setData(normalized);
     if (cacheKey) writePreference(cacheKey, JSON.stringify({...starterData,menu:normalized.menu}));
@@ -838,6 +847,7 @@ function ShopManager() {
         ) : null}
         {!loading && data.accessRole && view === "storefront" ? (
           <Counter
+            pendingKey={pendingCheckoutKey}
             menu={data.menu.filter(
               (item) => item.isAvailable && item.stockQty > 0,
             )}
@@ -1867,10 +1877,12 @@ function Expenses({
 }
 
 function Counter({
+  pendingKey,
   menu,
   post,
   showReceipt,
 }: {
+  pendingKey: string | null;
   menu: MenuItem[];
   post: (payload: Record<string, unknown>) => Promise<ShopData>;
   showReceipt: (receipt: ReceiptData) => void;
@@ -1880,6 +1892,15 @@ function Counter({
   const [counterSaving, setCounterSaving] = useState(false);
   const checkoutInFlight = useRef(false);
   const [counterError, setCounterError] = useState("");
+  const [pending,setPending]=useState<PendingCheckout|null>(null);
+  const [queueReady,setQueueReady]=useState(false);
+  useEffect(()=>{
+    const frame=window.requestAnimationFrame(()=>{
+      try { if(!pendingKey)throw new Error("Sign in to use the counter."); setPending(readPending(window.localStorage.getItem(pendingKey)));setQueueReady(true); }
+      catch(error){setCounterError(error instanceof Error?error.message:"Cannot read pending checkout.");setQueueReady(false);}
+    });
+    return ()=>window.cancelAnimationFrame(frame);
+  },[pendingKey]);
   const [counterQuery, setCounterQuery] = useState("");
   const [counterCategory, setCounterCategory] = useState("All");
   const categories = ["All", ...new Set(menu.map((item) => item.category))];
@@ -1899,50 +1920,39 @@ function Counter({
     setBasket((items) => items.filter((_, itemIndex) => itemIndex !== index));
   };
   async function finish() {
-    if (!total || checkoutInFlight.current) return;
+    if ((!total&&!pending) || checkoutInFlight.current||!queueReady||!pendingKey) return;
     checkoutInFlight.current = true;
     setCounterSaving(true);
     setCounterError("");
     try {
-      const result = await post({
-        kind: "order",
-        customer: "Walk-in",
-        total,
-        itemCount: basket.length,
-        paymentMode,
-        date: todayInput,
-        items: basketLines.map((item) => ({
-          id: item.id,
-          name: item.name,
-          quantity: item.quantity,
-          price: item.price,
-        })),
+      // Web Locks serializes checkout attempts across tabs for the same account.
+      // Without it, do not risk competing durable queue writes.
+      if(!navigator.locks)throw new Error("Use a supported secure browser for retry-safe checkout.");
+      await navigator.locks.request(pendingKey,async()=>{
+        let queued=readPending(window.localStorage.getItem(pendingKey));
+        if(queued&&pending?.requestId!==queued.requestId){
+          setPending(queued);
+          throw new Error("An earlier checkout is pending. Review it and retry; do not collect payment again.");
+        }
+        if(!queued){
+          if(pending)throw new Error("This checkout was cleared in another tab. Refresh before starting another order.");
+          if(!navigator.onLine&&paymentMode==="online")throw new Error("UPI must be manually verified online before checkout.");
+          queued={requestId:crypto.randomUUID(),paymentMode,total,itemCount:basket.length,queuedAt:new Date().toISOString(),items:basketLines.map(item=>({id:item.id,name:item.name,quantity:item.quantity,price:item.price}))};
+          // Persist BEFORE sending. Storage errors block sale submission.
+          window.localStorage.setItem(pendingKey,JSON.stringify(queued));
+          setPending(queued);
+        }
+        if(!navigator.onLine){setCounterError("Order saved on this device, not in the sales ledger. Reconnect and retry the same checkout.");return;}
+        const result=await post({kind:"order",...queued});
+        if(!result.checkoutReceipt)throw new Error("Checkout confirmation unavailable. Retry the same pending order.");
+        window.localStorage.removeItem(pendingKey);
+        setPending(null);
+        setBasket([]);
+        setPaymentMode("cash");
+        showReceipt(result.checkoutReceipt);
       });
-      const order = result.orders.find((entry) => entry.id === result.createdOrderId);
-      if (!order) {
-        // Saved successfully; never invite the cashier to retry the payment.
-        setCounterError("Order saved. Open Orders to review the new order.");
-      } else {
-        showReceipt({
-          orderNo: order.orderNo,
-          createdAt: order.createdAt,
-          paymentMode,
-          total,
-          items: basketLines.map((item) => ({
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price,
-          })),
-        });
-      }
-      setBasket([]);
-      setPaymentMode("cash");
-    } catch (caught) {
-      setCounterError(caught instanceof Error ? caught.message : "Could not complete this order.");
-    } finally {
-      checkoutInFlight.current = false;
-      setCounterSaving(false);
-    }
+    }catch(caught){setCounterError(caught instanceof Error?caught.message:"Could not confirm this order. Retry the same checkout.");}
+    finally{checkoutInFlight.current=false;setCounterSaving(false);}
   }
   return (
     <div className="counter-layout">
@@ -1972,7 +1982,7 @@ function Counter({
               <button
                 className={quantity ? "selected" : ""}
                 key={item.id}
-                disabled={counterSaving || quantity >= item.stockQty}
+                disabled={!queueReady||Boolean(pending)||counterSaving || quantity >= item.stockQty}
                 onClick={() => {
                   setCounterError("");
                   setBasket((items) => [...items, item]);
@@ -2003,7 +2013,7 @@ function Counter({
               {basket.length} item{basket.length === 1 ? "" : "s"}
             </h3>
           </div>
-          <button onClick={() => setBasket([])}>Clear</button>
+          <button disabled={Boolean(pending)||counterSaving} onClick={() => setBasket([])}>Clear</button>
         </div>
         <div className="basket-items">
           {basket.length ? (
@@ -2020,7 +2030,7 @@ function Counter({
                   <button
                     type="button"
                     aria-label={`Remove one ${item.name}`}
-                    onClick={() => removeOne(item.id)}
+                    disabled={Boolean(pending)||counterSaving} onClick={() => removeOne(item.id)}
                   >
                     −
                   </button>
@@ -2028,7 +2038,7 @@ function Counter({
                   <button
                     type="button"
                     aria-label={`Add one ${item.name}`}
-                    disabled={counterSaving || item.quantity >= item.stockQty}
+                    disabled={Boolean(pending)||counterSaving || item.quantity >= item.stockQty}
                     onClick={() => {
                       setCounterError("");
                       setBasket((items) => [...items, item]);
@@ -2055,25 +2065,26 @@ function Counter({
         <div className="payment-choice" aria-label="Payment method">
           <button
             className={paymentMode === "cash" ? "active" : ""}
-            onClick={() => setPaymentMode("cash")}
+            disabled={Boolean(pending)||counterSaving} onClick={() => setPaymentMode("cash")}
           >
             <Banknote /> Cash
           </button>
           <button
             className={paymentMode === "online" ? "active" : ""}
-            onClick={() => setPaymentMode("online")}
+            disabled={Boolean(pending)||counterSaving} onClick={() => setPaymentMode("online")}
           >
             <Smartphone /> Online
           </button>
         </div>
+        {pending&&<div className="counter-error" role="status"><strong>Pending checkout · {money(pending.total)}</strong><p>{pending.itemCount} items · {pending.paymentMode} · {pending.requestId.slice(0,8)}</p><p>Not confirmed. Do not collect payment again. Retry after connecting; stock and prices are rechecked. If rejected, contact the owner before recording a new sale.</p></div>}
         {counterError ? <div className="counter-error" role="alert">{counterError}</div> : null}
         <button
           className="checkout-btn"
-          disabled={!basket.length || counterSaving}
+          disabled={!queueReady||(!basket.length&&!pending)||counterSaving}
           onClick={() => void finish()}
         >
           {counterSaving ? <RefreshCw size={18} className="spinning" /> : <Check size={19} />}
-          {counterSaving ? "Saving order…" : "Complete order"}
+          {counterSaving ? "Saving order…" : pending?"Retry pending checkout":"Complete order"}
         </button>
       </aside>
     </div>
@@ -2608,6 +2619,8 @@ function ReceiptModal({
   receipt: ReceiptData;
   close: () => void;
 }) {
+  const [paper,setPaper]=useState<"58"|"80">("58");
+  const [shareError,setShareError]=useState("");
   const receiptText = [
     `Irani Tea · Receipt #${receipt.orderNo}`,
     ...receipt.items.map(
@@ -2619,7 +2632,8 @@ function ReceiptModal({
     "Thank you!",
   ].join("\n");
   async function shareReceipt() {
-    if (navigator.share) {
+    setShareError("");
+    try { if (navigator.share) {
       await navigator.share({
         title: `Irani Tea receipt #${receipt.orderNo}`,
         text: receiptText,
@@ -2630,11 +2644,11 @@ function ReceiptModal({
       `https://wa.me/?text=${encodeURIComponent(receiptText)}`,
       "_blank",
       "noopener,noreferrer",
-    );
+    ); } catch(error){if(!(error instanceof DOMException&&error.name==="AbortError"))setShareError("Receipt sharing was not completed. Try again.");}
   }
   return (
     <div className="modal-backdrop receipt-backdrop">
-      <section className="receipt-modal" role="dialog" aria-modal="true">
+      <section className={`receipt-modal receipt-paper-${paper}`} role="dialog" aria-modal="true" aria-label="Confirmed sale receipt">
         <button
           className="receipt-close"
           onClick={close}
@@ -2672,6 +2686,8 @@ function ReceiptModal({
           Paid by {receipt.paymentMode === "online" ? "Online / UPI" : "Cash"}
         </p>
         <div className="receipt-actions">
+          <label className="receipt-paper-option">Paper <select value={paper} onChange={event=>setPaper(event.target.value==="80"?"80":"58")}><option value="58">58 mm</option><option value="80">80 mm</option></select></label>
+          {shareError&&<p role="alert">{shareError}</p>}
           <button className="secondary" onClick={() => window.print()}>
             <Printer /> Print
           </button>
