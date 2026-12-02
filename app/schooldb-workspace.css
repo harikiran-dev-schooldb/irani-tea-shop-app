@@ -300,3 +300,53 @@ body::before { display: none; }
 }
 @media(max-width:380px) { .premium-auth .auth-card { padding:26px 18px; } }
 }
+
+/* Premium workspace refinements shared by all management modules. */
+@media screen {
+.app-shell .side-nav { padding:12px 0;gap:16px; }
+.app-shell .side-nav::before { display:none; }
+.premium-nav-group { display:grid;gap:4px;min-width:0; }
+.premium-nav-label { margin:4px 10px 5px;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ir-subtle);white-space:nowrap;overflow:hidden; }
+.app-shell .premium-nav-group button { width:100%;min-height:40px; }
+.app-shell .sidebar:has(.sidebar-toggle[aria-label="Expand sidebar"]) .premium-nav-label { display:none; }
+.app-shell .shop-brand { background:transparent;border-color:transparent; }
+.app-shell .topbar h1 { font-size:clamp(19px,2vw,25px);letter-spacing:-.035em; }
+.app-shell .page-content,.app-shell .counter-layout { max-width:1520px; }
+.app-shell .welcome { min-height:150px;background:linear-gradient(110deg,#382219,#68432e); }
+.app-shell .welcome h2 { font-family:var(--ir-font);font-size:clamp(25px,3vw,38px);letter-spacing:-.045em; }
+.app-shell .metric-grid { gap:12px; }
+.app-shell .metric { padding:16px;min-width:0; }
+.app-shell .metric > strong,.app-shell .biz-stat strong { font-variant-numeric:tabular-nums;letter-spacing:-.035em; }
+.app-shell .panel-head { padding:16px; }
+.app-shell .counter-menu button { min-height:116px;padding:14px;text-align:left; }
+.app-shell .counter-item-icon { border-radius:10px; }
+.app-shell .counter-item-name { overflow-wrap:anywhere; }
+.app-shell .counter-item-foot em { font-style:normal;font-size:12px; }
+.premium-counter-empty { grid-column:1/-1;padding:28px;text-align:center;color:var(--ir-subtle);background:var(--ir-surface);border:1px dashed var(--ir-border);border-radius:12px; }
+.app-shell .basket { border-radius:14px; }
+.app-shell .checkout-btn { min-height:48px; }
+.app-shell .biz-heading { gap:14px; }
+.app-shell .biz-heading h2 { font-size:clamp(23px,2.7vw,32px); }
+.app-shell .biz-table th { font-size:11px;letter-spacing:.04em; }
+.app-shell .biz-table td { font-variant-numeric:tabular-nums; }
+.app-shell .biz-table tbody tr:hover { background:var(--ir-muted); }
+.app-shell .biz-field :is(input,select),.app-shell .entry-modal :is(input,select) { min-height:44px;border-radius:9px; }
+.app-shell .biz-panel,.app-shell .biz-stat { min-width:0; }
+.app-shell .monthly-bars i,.app-shell .monthly-legend i { background:var(--ir-ring); }
+.app-shell .monthly-bars i+i,.app-shell .monthly-legend span+span i { background:#ea765e; }
+@media(max-width:700px) {
+.app-shell .welcome { padding:18px; }
+.app-shell .metric { padding:12px; }
+.app-shell .metric > strong { font-size:clamp(19px,5vw,26px); }
+.app-shell .counter-menu { gap:8px; }
+.app-shell .counter-menu button { min-height:108px;padding:10px; }
+.app-shell .quantity-stepper button { min-width:36px;min-height:36px; }
+.app-shell .staff-mobile-nav { padding-bottom:env(safe-area-inset-bottom); }
+.app-shell .staff-mobile-nav button { min-height:48px; }
+.app-shell .page-content,.app-shell .counter-layout { padding-bottom:calc(94px + env(safe-area-inset-bottom)); }
+.app-shell .biz-field :is(input,select),.app-shell .entry-modal :is(input,select) { font-size:16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+.app-shell :is(button,a),.premium-auth :is(button,a) { transition:none; }
+}
+}
