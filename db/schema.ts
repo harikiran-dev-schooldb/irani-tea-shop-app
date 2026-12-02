@@ -303,3 +303,21 @@ export const checkoutRequests = pgTable("checkout_requests",{
   receipt:jsonb("receipt").notNull().$type<import("../lib/pos-checkout").CheckoutReceipt>(),
   createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
 },t=>[uniqueIndex("checkout_requests_order_unique").on(t.orderId)]);
+
+export const orderRefunds=pgTable("order_refunds",{
+  id:uuid("id").primaryKey(),
+  orderId:uuid("order_id").notNull().references(()=>orders.id,{onDelete:"restrict"}),
+  originalTransactionId:uuid("original_transaction_id").notNull().references(()=>transactions.id,{onDelete:"restrict"}),
+  amount:integer("amount").notNull(),
+  paymentMode:text("payment_mode").notNull(),
+  reason:text("reason").notNull(),
+  reference:text("reference").notNull().default(""),
+  restocked:boolean("restocked").notNull().default(false),
+  actorId:text("actor_id").notNull(),
+  createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[
+  uniqueIndex("order_refunds_order_unique").on(t.orderId),
+  index("order_refunds_created_idx").on(t.createdAt),
+  check("order_refunds_amount_positive",sql`${t.amount}>0`),
+  check("order_refunds_mode_valid",sql`${t.paymentMode} in ('cash','online')`),
+]);
