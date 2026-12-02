@@ -3,7 +3,7 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useSignIn } from "@clerk/nextjs/legacy";
-import { Check, LoaderCircle, MessageCircle, Phone, ShieldCheck } from "lucide-react";
+import { BarChart3, Check, LoaderCircle, MessageCircle, Package, Phone, ShieldCheck, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 
 type Step = "phone" | "code" | "accounts";
@@ -153,7 +153,9 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-page premium-auth">
+      <div className="premium-auth-shell">
+      <aside className="premium-auth-story">
       <section className="auth-brand" aria-label="Irani Tea">
         <Image src="/icon.svg" width={96} height={96} alt="Irani Tea logo" priority />
         <div>
@@ -162,17 +164,22 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
           <span>Secure staff access</span>
         </div>
       </section>
-
+      <div className="premium-auth-copy"><p className="premium-auth-kicker">Your business, simplified</p><h2>Every cup counts.<br /><span>Make every day better.</span></h2><p>Manage your counter, stock and business performance from one workspace.</p></div>
+      <div className="premium-auth-features">{[{Icon: ShoppingBag,title:"Fast counter billing",description:"Manage orders and receipts."},{Icon: Package,title:"Inventory control",description:"Track ingredients and stock."},{Icon: BarChart3,title:"Business insights",description:"Understand sales and expenses."}].map(({Icon,title,description}) => <div key={title}><span><Icon size={20} /></span><div><strong>{title}</strong><p>{description}</p></div></div>)}</div>
+      <small className="premium-auth-credit">Irani Tea · Powered by SchoolDB</small>
+      </aside>
       <section className="auth-card">
+        <div className="premium-auth-mobile-brand"><Image src="/icon.svg" width={48} height={48} alt="" priority /><div><strong>Irani Tea</strong><small>Business management</small></div></div>
         <div className="auth-heading">
           <span><ShieldCheck size={18} /></span>
           <div>
             <p>Welcome back</p>
             <h2>
-              {step === "phone" && "Sign in with WhatsApp"}
+              {step === "phone" && "Sign in to Irani Tea"}
               {step === "code" && "Enter your code"}
               {step === "accounts" && "Choose your account"}
             </h2>
+            <p className="premium-auth-description">{step === "phone" ? "Access your business workspace with WhatsApp." : step === "code" ? "Verify your registered mobile number." : "Select your staff workspace."}</p>
           </div>
         </div>
 
@@ -193,7 +200,6 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
                   setPhone(event.target.value.replace(/\D/g, "").slice(-10));
                   setError("");
                 }}
-                autoFocus
               />
             </div>
             <p className="auth-help">We’ll send a 6-digit code to your registered WhatsApp number.</p>
@@ -262,9 +268,10 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
             <div className="auth-links"><button type="button" onClick={changeNumber}>Use another number</button></div>
           </div>
         ) : null}
-      </section>
-
       <p className="auth-footer"><ShieldCheck size={15} /> Authorized Irani Tea staff only</p>
+      <p className="premium-auth-mobile-credit">Powered by SchoolDB</p>
+      </section>
+      </div>
     </main>
   );
 }

@@ -619,7 +619,16 @@ function ShopManager() {
           <span>{sidebarCollapsed ? "Expand" : "Collapse"}</span>
         </button>
         <nav className="side-nav" aria-label="App navigation">
-          {visibleNav.map(({ id, label, icon: Icon }) => (
+          {[
+            { label: "Operations", ids: ["dashboard", "storefront", "orders", "menu", "online"] },
+            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "finance", "expenses", "profit", "accounting", "refunds"] },
+            { label: "Management", ids: ["inventory", "staff", "loyalty"] },
+          ].map(group => {
+            const items = visibleNav.filter(item => group.ids.includes(item.id));
+            if (!items.length) return null;
+            return <div className="premium-nav-group" key={group.label}>
+              <p className="premium-nav-label">{group.label}</p>
+              {items.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -639,6 +648,8 @@ function ShopManager() {
               ) : null}
             </button>
           ))}
+            </div>;
+          })}
         </nav>
         <div className="shop-status">
           <span />
@@ -1025,7 +1036,7 @@ function Dashboard({
           <p className="eyebrow">
             {monthLabel(reportMonth)} at a glance
           </p>
-          <h2>Welcome to Irani Tea.</h2>
+          <h2>Business overview</h2>
           <p>
             Showing sales, expenses and net balance for {monthLabel(reportMonth)}.
           </p>
@@ -1983,7 +1994,7 @@ function Counter({
         <div className="counter-heading">
           <div>
             <p className="eyebrow">Counter mode</p>
-            <h2>Tap to add</h2>
+            <h2>Point of sale</h2>
           </div>
           <span>{menu.length} available</span>
         </div>
@@ -1999,6 +2010,7 @@ function Counter({
           </div>
         </div>
         <div className="counter-menu">
+          {visibleCounterItems.length === 0 ? <p className="premium-counter-empty" role="status">No matching products. Try another category or search.</p> : null}
           {visibleCounterItems.map((item) => {
             const quantity = itemCount(item.id);
             return (
