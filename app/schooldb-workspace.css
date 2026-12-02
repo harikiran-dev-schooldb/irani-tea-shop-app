@@ -188,3 +188,34 @@ body::before { display: none; }
 .app-shell .monthly-table .monthly-negative { color: #b91c1c; }
 .app-shell.theme-dark .monthly-table .monthly-negative { color: #fca5a5; }
 @media (max-width: 700px) { .app-shell .monthly-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Cross-screen audit: remaining legacy surfaces and narrow phone headers. */
+@media screen {
+  .app-shell .closing-grid > :is(div,label) { background: var(--ir-muted); color: var(--ir-subtle); border-color: var(--ir-border); }
+  .app-shell .closing-grid input { border-color: var(--ir-border); }
+  .app-shell .closing-grid .short strong { color: #b91c1c; }
+  .app-shell.theme-dark .closing-grid .short strong { color: #fca5a5; }
+  .app-shell.theme-dark .closing-grid .balanced strong { color: #86efac; }
+  .app-shell.theme-dark .closing-grid .over strong { color: #fde68a; }
+  .app-shell .counter-item-icon { color: var(--ir-accent-text); background: var(--ir-accent); border-color: var(--ir-border); box-shadow: none; }
+  .app-shell .counter-item-top small, .app-shell .ranking-list span small, .app-shell .stock-alert-list span small, .app-shell .expense-card small, .app-shell .receipt-meta, .app-shell .receipt-brand p, .app-shell .receipt-lines span small, .app-shell .receipt-payment { color: var(--ir-subtle); }
+  .app-shell .counter-item-foot em, .app-shell .ranking-list > div > b { color: var(--ir-accent-text); background: var(--ir-accent); border-color: var(--ir-border); }
+  .app-shell .receipt-modal, .app-shell.theme-dark .receipt-modal { color: var(--ir-text); background: var(--ir-surface); border-color: var(--ir-border); }
+  .app-shell .receipt-close { color: var(--ir-subtle); background: var(--ir-muted); }
+  .app-shell .payment-badge.cash, .app-shell .payment-icon.cash { background: #dcfce7; color: #166534; }
+  .app-shell .payment-badge.online, .app-shell .payment-icon.online, .app-shell .payment-icon.total { background: var(--ir-accent); color: var(--ir-accent-text); }
+  .app-shell .side-nav::before { color: var(--ir-subtle); }
+  .app-shell .side-nav { flex-shrink: 0; }
+  .app-shell .owner-card > div { min-width: 0; overflow-wrap: anywhere; }
+  .app-shell .metric > strong { overflow-wrap: anywhere; }
+  .app-shell .staff-mobile-nav, .app-shell.theme-dark .staff-mobile-nav { background: var(--ir-surface); border-color: var(--ir-border); }
+  .app-shell .staff-mobile-nav button { color: var(--ir-subtle); }
+  @media (max-width: 520px) {
+    .app-shell .topbar { flex-wrap: wrap; }
+    .app-shell .topbar-title { flex: 1 1 auto; min-width: 0; }
+    .app-shell .topbar-title h1 { overflow-wrap: anywhere; }
+    .app-shell .top-actions { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+    .app-shell .monthly-heading { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .app-shell .monthly-picker label { width: 100%; }
+  }
+}
