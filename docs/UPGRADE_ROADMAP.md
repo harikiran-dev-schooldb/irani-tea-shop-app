@@ -40,6 +40,9 @@
 ## Phase 8 — Smart intelligence (pending CI and release)
 - Seven-day gross sales and demand estimates, sparse-history checks, walk-forward WAPE, observed peak hours, product and ingredient replenishment, waste and stock alerts, completed-day statement and internal daily summary archives. Migration 0013 and Vercel cron require controlled release and CRON_SECRET. See docs/SMART_INTELLIGENCE.md.
 
+## Phase 9 — Ingredient batch inventory (pending CI and release)
+- Opt-in batch tracking, owner-confirmed opening lot, receipt/expiry labels, earliest-expiry-first and FIFO ties, database guard across POS/rewards, targeted disposal, expiry and usable-stock alerts, smart replenishment using usable stock. Migration 0014; see docs/BATCH_INVENTORY.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: historical payable snapshots, ledger corrections/reversals, expense matching, bank statement reconciliation, accrual payroll and break-even classification. Consolidated owner cash closing is implemented; existing duplicate expense entries require review.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.

@@ -51,6 +51,7 @@ import { businessDateKey, monthKey, monthLabel, monthlySummary } from "@/lib/mon
 import MonthReportGate from "@/components/MonthReportGate";
 import AnalyticsHub from "@/components/AnalyticsHub";
 import SmartBusinessHub from "@/components/SmartBusinessHub";
+import BatchInventoryHub from "@/components/BatchInventoryHub";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
@@ -86,6 +87,7 @@ type View =
   | "expenses"
   | "storefront"
   | "inventory"
+  | "batches"
   | "profit"
   | "monthly"
   | "analytics"
@@ -128,6 +130,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", icon: Store },
   { id: "inventory", label: "Inventory", icon: Package },
+  { id: "batches", label: "Batch inventory", icon: Package },
   { id: "profit", label: "Profit reports", icon: BarChart3 },
 ];
 
@@ -625,7 +628,7 @@ function ShopManager() {
           {[
             { label: "Operations", ids: ["dashboard", "storefront", "orders", "menu", "online"] },
             { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "smart", "finance", "expenses", "profit", "accounting", "refunds"] },
-            { label: "Management", ids: ["inventory", "staff", "loyalty"] },
+            { label: "Management", ids: ["inventory", "batches", "staff", "loyalty"] },
           ].map(group => {
             const items = visibleNav.filter(item => group.ids.includes(item.id));
             if (!items.length) return null;
@@ -820,6 +823,7 @@ function ShopManager() {
         ) : null}
         {!loading && data.accessRole && view === "analytics" ? <AnalyticsHub/> : null}
         {!loading && data.accessRole && view === "smart" ? <SmartBusinessHub/> : null}
+        {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
         {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
