@@ -62,7 +62,7 @@ BEGIN
    SELECT * INTO po FROM purchase_orders WHERE id=p_order FOR UPDATE;
    IF NOT FOUND THEN RAISE EXCEPTION 'Purchase order not found'; END IF;
    IF p_kind='issue' THEN
-     IF po.status<>'draft' THEN RAISE EXCEPTION 'Only draft orders can be issued'; END IF;
+     IF po.status<>'draft' OR (p_detail->>'confirmed') IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Only confirmed draft orders can be issued'; END IF;
      UPDATE purchase_orders SET status='issued' WHERE id=p_order;
    ELSIF p_kind='cancel' THEN
      IF po.status NOT IN ('draft','issued','partial') OR coalesce(length(trim(p_detail->>'reason')),0)<3 THEN RAISE EXCEPTION 'Cannot cancel order'; END IF;
@@ -79,6 +79,7 @@ BEGIN
         OR (p_detail->>'confirmed') IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Invalid receipt'; END IF;
      SELECT * INTO item FROM ingredients WHERE id=line.ingredient_id FOR UPDATE;
      IF NOT FOUND THEN RAISE EXCEPTION 'Ingredient not found'; END IF;
+     IF EXISTS(SELECT 1 FROM ingredient_purchases WHERE id=p_request) THEN RAISE EXCEPTION 'Purchase ID already used'; END IF;
      IF item.batch_tracked THEN
        PERFORM irani_batch_action(p_request,item.id,'receive',p_actor,jsonb_build_object('label',label,'quantity',qty,'totalCostPaise',cost,'expiry',expiry,'supplier',po.supplier));
      ELSE
