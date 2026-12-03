@@ -11,6 +11,7 @@ on:
       - "lib/**"
       - "tests/**"
       - "public/**"
+      - "vercel.json"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
@@ -27,6 +28,7 @@ on:
       - "lib/**"
       - "tests/**"
       - "public/**"
+      - "vercel.json"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
@@ -69,13 +71,13 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Monthly reporting tests
-        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs tests/accounting.test.mjs tests/loyalty.test.mjs
+        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs tests/accounting.test.mjs tests/loyalty.test.mjs tests/smart-business.test.mjs
       - name: Finance migration and concurrency integration test
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/irani_test
         run: |
           npm run db:migrate
-          node --experimental-strip-types --test tests/finance-db.test.mjs tests/staff-db.test.mjs tests/pos-checkout-db.test.mjs tests/refunds-db.test.mjs tests/accounting-db.test.mjs tests/loyalty-db.test.mjs tests/online-order-db.test.mjs
+          node --experimental-strip-types --test tests/finance-db.test.mjs tests/staff-db.test.mjs tests/pos-checkout-db.test.mjs tests/refunds-db.test.mjs tests/accounting-db.test.mjs tests/loyalty-db.test.mjs tests/online-order-db.test.mjs tests/smart-business-db.test.mjs
       - name: Typecheck
         run: npx tsc --noEmit
       - name: Lint project

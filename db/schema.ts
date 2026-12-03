@@ -378,3 +378,10 @@ export const onlineRateLimits = pgTable("online_rate_limits", {
   bucket: integer("bucket").notNull(),
   hits: integer("hits").notNull().default(1),
 });
+
+/** Immutable first automatic operating summary per completed IST day. */
+export const dailyBusinessSummaries=pgTable("daily_business_summaries",{
+ businessDate:date("business_date").primaryKey(),
+ summary:jsonb("summary").$type<import("../lib/smart-business").DailySummary>().notNull(),
+ generatedAt:timestamp("generated_at",{withTimezone:true}).notNull().defaultNow(),
+});
