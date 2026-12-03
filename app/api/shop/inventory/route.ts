@@ -108,6 +108,7 @@ export async function POST(request: Request) {
       const note = textValue(value.note, 300);
       const [item] = await db.select().from(ingredients).where(eq(ingredients.id, ingredientId)).limit(1);
       if (!item) throw new Error("Ingredient not found.");
+      if(item.batchTracked)throw new Error("Use Batch inventory for receipts and adjustments of this ingredient.");
       // Average cost per base unit is recalculated from the existing inventory
       // plus this purchase. Purchases do not create an operating expense twice.
       const updatedUnitCost = sql<number>`round(
@@ -136,6 +137,7 @@ export async function POST(request: Request) {
       const note = textValue(value.note, 300);
       const [item] = await db.select().from(ingredients).where(eq(ingredients.id, ingredientId)).limit(1);
       if (!item) throw new Error("Ingredient not found.");
+      if(item.batchTracked)throw new Error("Use Batch inventory for receipts and adjustments of this ingredient.");
       // Database CHECK constraints reject stock going below zero. Because the
       // updates and movement insert run in one transaction, neither can
       // succeed without the other.
