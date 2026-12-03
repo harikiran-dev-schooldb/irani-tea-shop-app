@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type { MenuItem } from "@/lib/shop-data";
 
-type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit" | "monthly" | "analytics" | "finance" | "staff" | "refunds" | "accounting" | "loyalty" | "online";
+type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "profit" | "monthly" | "analytics" | "smart" | "finance" | "staff" | "refunds" | "accounting" | "loyalty" | "online";
 
 type Props = {
   open: boolean;
@@ -39,6 +39,7 @@ const destinations = [
   { id: "cashflow", label: "Sales report", description: "Cash, UPI and daily closing", icon: WalletCards },
   { id: "monthly", label: "Monthly report", description: "Month-wise sales, expenses, net balance and CSV export", icon: CalendarDays },
   { id: "analytics", label: "Business analytics", description: "Annual performance, peak hours, product rankings, stock forecast", icon: BarChart3 },
+  { id: "smart", label: "Smart intelligence", description: "Seven-day demand, stock alerts and daily summaries", icon: BarChart3 },
   { id: "finance", label: "Owner finance", description: "Capital movements, supplier invoices and payments", icon: WalletCards },
   { id: "staff", label: "Staff management", description: "Profiles, attendance, shifts, salary and advances", icon: UserRound },
   { id: "refunds", label: "Refunds", description: "Find protected receipts and record full refunds", icon: ReceiptIndianRupee },

@@ -37,6 +37,9 @@
 ## Phase 7 — Customer QR ordering (pending CI and activation)
 - Recovered pilot customer storefront, SMS verification, private tracking, manager inbox and QR; paid orders use protected POS receipts and stock deduction. Original migration SQL recovered; journal order reconciled. See docs/ONLINE_ORDERING_RELEASE.md.
 
+## Phase 8 — Smart intelligence (pending CI and release)
+- Seven-day gross sales and demand estimates, sparse-history checks, walk-forward WAPE, observed peak hours, product and ingredient replenishment, waste and stock alerts, completed-day statement and internal daily summary archives. Migration 0013 and Vercel cron require controlled release and CRON_SECRET. See docs/SMART_INTELLIGENCE.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: historical payable snapshots, ledger corrections/reversals, expense matching, bank statement reconciliation, accrual payroll and break-even classification. Consolidated owner cash closing is implemented; existing duplicate expense entries require review.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.
@@ -45,6 +48,6 @@
 5. Inventory: batch expiry, actual stocktake, supplier balances, historical forecast validation and wastage analysis. Add data migrations and safe adjustments.
 6. Data protection: reconcile missing production migration history, verify first scheduled snapshot, confirm branch protection and recovery costs, add encrypted independent exports, and periodically repeat isolated restoration tests. No untested live restore.
 7. Customer tools: opt-in loyalty, customer QR orders with abuse protection, consent-aware WhatsApp receipts; confirm provider credentials and template approval.
-8. Automated summaries: authenticated daily aggregate and owner delivery channel; no notifications until recipient and channel configured. Multi-shop requires tenant isolation before exposing data to additional branches.
+8. Automated summaries: verify first scheduled archive and scheduler logs; owner delivery channel remains optional and no notifications until recipient and channel configured. Multi-shop requires tenant isolation before exposing data to additional branches.
 
 Paytm Soundbox and automatic payment verification remain deferred as requested.
