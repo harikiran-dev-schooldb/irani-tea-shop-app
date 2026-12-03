@@ -50,6 +50,7 @@ import MonthlyReport, { MonthPicker } from "@/components/MonthlyReport";
 import { businessDateKey, monthKey, monthLabel, monthlySummary } from "@/lib/monthly-report";
 import MonthReportGate from "@/components/MonthReportGate";
 import AnalyticsHub from "@/components/AnalyticsHub";
+import SmartBusinessHub from "@/components/SmartBusinessHub";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
@@ -88,6 +89,7 @@ type View =
   | "profit"
   | "monthly"
   | "analytics"
+  | "smart"
   | "finance"
   | "staff"
   | "refunds"
@@ -116,6 +118,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "cashflow", label: "Sales report", icon: WalletCards },
   { id: "monthly", label: "Monthly report", icon: CalendarDays },
   { id: "analytics", label: "Business analytics", icon: BarChart3 },
+  { id: "smart", label: "Smart intelligence", icon: BarChart3 },
   { id: "finance", label: "Owner finance", icon: WalletCards },
   { id: "staff", label: "Staff management", icon: UserRound },
   { id: "refunds", label: "Refunds", icon: ReceiptIndianRupee },
@@ -621,7 +624,7 @@ function ShopManager() {
         <nav className="side-nav" aria-label="App navigation">
           {[
             { label: "Operations", ids: ["dashboard", "storefront", "orders", "menu", "online"] },
-            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "finance", "expenses", "profit", "accounting", "refunds"] },
+            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "smart", "finance", "expenses", "profit", "accounting", "refunds"] },
             { label: "Management", ids: ["inventory", "staff", "loyalty"] },
           ].map(group => {
             const items = visibleNav.filter(item => group.ids.includes(item.id));
@@ -816,6 +819,7 @@ function ShopManager() {
           </MonthReportGate>
         ) : null}
         {!loading && data.accessRole && view === "analytics" ? <AnalyticsHub/> : null}
+        {!loading && data.accessRole && view === "smart" ? <SmartBusinessHub/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
         {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
