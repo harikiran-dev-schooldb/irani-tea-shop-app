@@ -1,0 +1,40 @@
+"use client";
+import {useAuth} from "@clerk/nextjs";
+import {useEffect,useRef,useState} from "react";
+import Image from "next/image";
+import {QrCode,RefreshCw} from "lucide-react";
+import type {CheckoutReceipt} from "@/lib/pos-checkout";
+type Payment={id:string;providerOrderId:string;mode:string;amountRupees:number;state:string;createdAt:string;checkedAt:string|null;qrImage:string|null;txnId:string|null;intent:{requestId:string;paymentMode:"online";total:number;itemCount:number;items:{id:string;quantity:number}[]}};
+type Report={enabled:boolean;mode:string|null;active:Payment|null;recent:Payment[];menu:{id:string;name:string;price:number;stockQty:number}[]};
+const money=(v:number)=>v.toLocaleString("en-IN",{style:"currency",currency:"INR"});
+export default function PaytmPilot(){
+ const {getToken}=useAuth(),[rev,setRev]=useState(0),[state,setState]=useState<{rev:number;data?:Report;error?:string}|null>(null),[quantities,setQuantities]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[receipt,setReceipt]=useState<CheckoutReceipt|null>(null);
+ const lock=useRef(false);
+ useEffect(()=>{const c=new AbortController();async function load(){try{const token=await getToken();const r=await fetch("/api/shop/paytm",{cache:"no-store",signal:c.signal,headers:token?{Authorization:"Bearer "+token}:undefined});const body=await r.json() as Report&{error?:string};if(!r.ok)throw Error(body.error||"Payment pilot unavailable.");if(!c.signal.aborted)setState({rev,data:body});}catch(e){if(!c.signal.aborted)setState({rev,error:e instanceof Error?e.message:"Payment pilot unavailable."});}}void load();return()=>c.abort();},[getToken,rev]);
+ const current=state?.rev===rev?state:null,data=current?.data,payment=data?.active;
+ const cart=data?.menu.flatMap(m=>{const n=Number(quantities[m.id]??0);return Number.isInteger(n)&&n>0&&n<=m.stockQty&&n<=1000?[{...m,quantity:n}]:[];})??[];
+ const total=cart.reduce((n,m)=>n+m.price*m.quantity,0);
+ async function action(payload:Record<string,unknown>){
+ if(lock.current)return;lock.current=true;setBusy(true);setError("");setMessage("");setReceipt(null);
+ try{const token=await getToken(),headers={"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})};const r=await fetch("/api/shop/paytm",{method:"POST",headers,body:JSON.stringify(payload)});const body=await r.json() as {payment?:Payment;receipt?:CheckoutReceipt;error?:string};if(!r.ok||!body.payment)throw Error(body.error||"Payment not confirmed.");
+ const p=body.payment;
+ if(body.receipt){setReceipt(body.receipt);setMessage("Previously recorded receipt recovered.");}
+ else if(p.state==="verified"&&p.mode==="production"){
+ // Server-signed status is persisted; protected checkout trigger binds exact intent and consumes verification atomically.
+ const sale=await fetch("/api/shop",{method:"POST",headers,body:JSON.stringify({kind:"order",...p.intent})});const ack=await sale.json() as {checkoutReceipt?:CheckoutReceipt;error?:string};if(!sale.ok||!ack.checkoutReceipt)throw Error("Payment verified but sale not confirmed. Do not collect again. "+(ack.error??"Review stock and retry this reference."));
+ setReceipt(ack.checkoutReceipt);setQuantities({});setMessage("Payment verified and original bill recorded.");
+ }else if(p.state==="test-verified"){setMessage("Staging payment verified. No real sale or inventory change was made.");setQuantities({});}
+ else if(p.state==="ready")setMessage("QR generated. Check status after payment.");
+ else setMessage("Payment remains unconfirmed or requires review. Keep the same reference.");
+ }catch(e){setError(e instanceof Error?e.message:"Payment not confirmed.");}finally{lock.current=false;setBusy(false);setRev(n=>n+1);}
+ }
+ return <div className="page-content biz-workspace paytm-pilot"><header className="biz-heading"><div><p className="eyebrow">Owner payment pilot</p><h2>Paytm Dynamic QR</h2><p>Provider-verified UPI payments tied to a single immutable checkout.</p></div><button className="secondary" disabled={busy} onClick={()=>setRev(n=>n+1)}><RefreshCw size={16}/> Refresh</button></header>
+ {error&&<p className="biz-error" role="alert">{error}</p>}{message&&<p role="status">{message}</p>}{receipt&&<section className="biz-panel" style={{padding:16}}><h3>Confirmed receipt #{receipt.orderNo}</h3><p>{money(receipt.total)} · {receipt.paymentMode}</p>{receipt.items.map((i,n)=><p key={n}>{i.name} × {i.quantity} · {money(i.price*i.quantity)}</p>)}</section>}
+ {!data?<p className="panel" style={{padding:16}} role={current?.error?"alert":"status"}>{current?.error??"Loading Paytm pilot…"}</p>:<>
+ <section className="biz-panel" style={{padding:16}}><h3>{data.enabled?"Configured · "+data.mode:"Not enabled — merchant approval required"}</h3><p>Staging payments never write real sales. Enable production only after Paytm approves Dynamic QR and you test signed status, stock conflicts and Soundbox mapping. This pilot is separate from the ordinary counter. Never bill the same customer order twice.</p></section>
+ {payment?<section className="biz-panel"><div className="biz-panel-title"><h3><QrCode size={18}/> Active payment · {money(payment.amountRupees)}</h3><small>{payment.providerOrderId} · {payment.mode} · {payment.state}</small></div><div className="paytm-content">{payment.qrImage&&payment.state==="ready"?<><Image src={"data:image/png;base64,"+payment.qrImage} alt="Paytm payment QR" width={260} height={260} unoptimized/><p>Scan only while the provider QR is valid. Check status after payment; the saved reference remains available after QR expiry.</p></>:<p>No currently displayable QR. Do not replace this order or request payment again until resolved.</p>}
+ <button className="primary" disabled={busy||!data.enabled} onClick={()=>void action({kind:"check",id:payment.id})}>Check payment and complete verified bill</button><p className="monthly-note">A verified production payment is submitted to the existing protected checkout. If stock or price changed, the payment remains available for owner review; do not create a second sale or collect twice.</p></div></section>:<section className="biz-panel biz-form-panel"><div className="biz-panel-title"><h3>Prepare a new QR bill</h3></div><div className="biz-form">{data.menu.map(m=><label className="biz-field" key={m.id}><span>{m.name} · {money(m.price)} · {m.stockQty} on hand</span><input type="number" min="0" max={Math.min(m.stockQty,1000)} step="1" value={quantities[m.id]??""} disabled={!data.enabled||busy} onChange={e=>setQuantities(q=>({...q,[m.id]:e.target.value}))}/></label>)}<p>Total: <strong>{money(total)}</strong></p><button className="primary" disabled={!data.enabled||busy||!cart.length} onClick={()=>{if(window.confirm("Generate one Paytm order for the reviewed bill? Do not record this same bill in the ordinary counter."))void action({kind:"create",confirmed:true,items:cart.map(m=>({id:m.id,quantity:m.quantity}))});}}>Generate Dynamic QR</button></div></section>}
+ <section className="biz-panel"><div className="biz-panel-title"><h3>Recent payment references</h3><small>Only this owner account · latest 20</small></div><div className="biz-table-scroll"><table className="biz-table"><thead><tr><th>Reference</th><th>Mode</th><th>Amount</th><th>State</th><th>Action</th></tr></thead><tbody>{data.recent.map(p=><tr key={p.id}><td>{p.providerOrderId}</td><td>{p.mode}</td><td>{money(p.amountRupees)}</td><td>{p.state}</td><td><button className="secondary" disabled={busy||!data.enabled} onClick={()=>void action({kind:"check",id:p.id})}>{p.state==="completed"?"Recover receipt":"Check status"}</button></td></tr>)}{!data.recent.length&&<tr><td colSpan={5}>No Paytm orders created.</td></tr>}</tbody></table></div></section>
+ <p className="monthly-note">Uncertain provider results remain blocked for review. This pilot does not automatically cancel, refund, send webhook acknowledgements, or link to Soundbox hardware. Provider checks run on demand; it does not create financial entries based on a customer screenshot or client callback.</p>
+ </>}</div>;
+}

@@ -49,6 +49,9 @@
 ## Phase 11 — Individual bank/UPI credit reconciliation (pending CI and release)
 - Owner-only normalized CSV import, duplicate-reference checks, exact-amount/date candidate suggestions, explicit one-to-one matches, audited unmatch/exclude/restore, daily differences and CSV export. Migration 0016; see docs/RECONCILIATION.md. Not live payment verification or full bank settlement reconciliation.
 
+## Phase 12–18 bundled owner suite (pending validation and release)
+- Advanced operating result and break-even simulator, current recipe contribution, cost-inflation and pricing scenarios, owner action centre, 20-entry offline cash queue, gated daily WhatsApp template delivery, isolated-deployment branch directory, and gated Paytm QR pilot with signed payment checks and protected checkout. Provider approval, actual credentials, owner authorization and real browser/provider tests remain required. Multi-branch centralized consolidation is not implemented. See docs/BUSINESS_SUITE_RELEASE.md.
+
 ## Next implementation phases (not shipped)
 1. Finance: historical payable snapshots, ledger corrections/reversals, expense matching, bank statement reconciliation, accrual payroll and break-even classification. Consolidated owner cash closing is implemented; existing duplicate expense entries require review.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.
@@ -59,4 +62,4 @@
 7. Customer tools: opt-in loyalty, customer QR orders with abuse protection, consent-aware WhatsApp receipts; confirm provider credentials and template approval.
 8. Automated summaries: verify first scheduled archive and scheduler logs; owner delivery channel remains optional and no notifications until recipient and channel configured. Multi-shop requires tenant isolation before exposing data to additional branches.
 
-Paytm Soundbox and automatic payment verification remain deferred as requested.
+Paytm QR/status pilot is gated pending merchant approval, staging validation and explicit live enablement; Soundbox hardware mapping and webhook integration remain pending.

@@ -72,3 +72,5 @@
 .reconciliation-workspace .recon-help{display:grid;gap:12px;padding:16px}.reconciliation-workspace .recon-help p{margin:0;line-height:1.5}.reconciliation-workspace .recon-reference{overflow-wrap:anywhere;max-width:180px;font-size:12px}.reconciliation-workspace .biz-panel-title h3{display:flex;align-items:center;gap:8px}.reconciliation-workspace .biz-stat strong{overflow-wrap:anywhere}
 
 .owner-suite .owner-actions{display:grid;gap:12px;padding:16px}.owner-suite .owner-actions p{margin:0;line-height:1.5}.owner-suite .biz-panel-title h3{display:flex;align-items:center;gap:8px}.owner-suite .biz-stat strong{overflow-wrap:anywhere}
+
+.paytm-pilot .paytm-content{display:grid;gap:12px;padding:16px;justify-items:start}.paytm-pilot .paytm-content img{max-width:100%;height:auto;background:white;padding:8px;border-radius:8px}.paytm-pilot .biz-panel-title h3{display:flex;align-items:center;gap:8px}

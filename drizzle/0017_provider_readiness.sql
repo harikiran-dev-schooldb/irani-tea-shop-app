@@ -25,7 +25,7 @@ BEGIN
  SELECT * INTO payment FROM paytm_checkout_intents WHERE id=NEW.id FOR UPDATE;
  IF NOT FOUND THEN RETURN NEW; END IF;
  IF payment.mode<>'production' OR payment.state<>'verified' OR payment.txn_id IS NULL OR payment.actor_id<>NEW.actor_id
- OR payment.fingerprint<>NEW.fingerprint OR NEW.receipt->>'paymentMode'<>'online' OR (NEW.receipt->>'total')::int<>payment.amount_rupees THEN
+ OR payment.fingerprint<>NEW.fingerprint OR (NEW.receipt->>'paymentMode') IS DISTINCT FROM 'online' OR (NEW.receipt->>'total')::int IS DISTINCT FROM payment.amount_rupees OR payment.checked_at IS NULL OR payment.checked_at<now()-interval '5 minutes' THEN
  RAISE EXCEPTION 'Paytm payment is not verified for this exact checkout';
  END IF;
  UPDATE paytm_checkout_intents SET state='completed',qr_image=NULL WHERE id=NEW.id;
