@@ -46,6 +46,9 @@
 ## Phase 10 — Supplier purchase orders (pending CI and release)
 - Owner-only multi-ingredient drafts, explicit issue, partial delivery and remaining-balance cancellation; retry-safe stock receipt through batch inventory or legacy stock, optional actual payable registration, supplier balances and demand suggestions net of issued incoming quantity. Migration 0015; see docs/PURCHASE_ORDERS.md.
 
+## Phase 11 — Individual bank/UPI credit reconciliation (pending CI and release)
+- Owner-only normalized CSV import, duplicate-reference checks, exact-amount/date candidate suggestions, explicit one-to-one matches, audited unmatch/exclude/restore, daily differences and CSV export. Migration 0016; see docs/RECONCILIATION.md. Not live payment verification or full bank settlement reconciliation.
+
 ## Next implementation phases (not shipped)
 1. Finance: historical payable snapshots, ledger corrections/reversals, expense matching, bank statement reconciliation, accrual payroll and break-even classification. Consolidated owner cash closing is implemented; existing duplicate expense entries require review.
 2. Staff: invitations/provisioning, employee self-service, schedule editing, payroll adjustments and statutory deductions, broader audit trail and mobile browser compatibility.
