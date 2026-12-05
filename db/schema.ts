@@ -420,3 +420,18 @@ export const purchaseOrderReceipts=pgTable("purchase_order_receipts",{
  quantity:integer("quantity").notNull(),actualCostPaise:integer("actual_cost_paise").notNull(),
  payableRegistered:boolean("payable_registered").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
 },t=>[index("purchase_order_receipts_line_idx").on(t.lineId),check("po_receipt_valid",sql`${t.quantity}>0 and ${t.actualCostPaise}>0`)]);
+
+export const reconciliationCredits=pgTable("reconciliation_credits",{
+ id:uuid("id").primaryKey().defaultRandom(),accountAlias:text("account_alias").notNull(),reference:text("reference").notNull(),
+ businessDate:date("business_date").notNull(),amountPaise:integer("amount_paise").notNull(),excludedReason:text("excluded_reason"),
+ importedBy:text("imported_by").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[uniqueIndex("reconciliation_credit_unique").on(t.accountAlias,t.reference),index("reconciliation_credit_date_idx").on(t.businessDate),check("recon_credit_amount_valid",sql`${t.amountPaise} between 1 and 2000000000`),check("recon_credit_account_valid",sql`length(${t.accountAlias}) between 1 and 40`),check("recon_credit_reference_valid",sql`length(${t.reference}) between 1 and 80`)]);
+export const reconciliationLinks=pgTable("reconciliation_links",{
+ creditId:uuid("credit_id").primaryKey().references(()=>reconciliationCredits.id,{onDelete:"restrict"}),
+ saleId:uuid("sale_id").notNull().references(()=>transactions.id,{onDelete:"restrict"}),
+ matchedBy:text("matched_by").notNull(),matchedAt:timestamp("matched_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[uniqueIndex("reconciliation_sale_unique").on(t.saleId)]);
+export const reconciliationEvents=pgTable("reconciliation_events",{
+ id:uuid("id").primaryKey(),kind:text("kind").notNull(),actorId:text("actor_id").notNull(),
+ fingerprint:text("fingerprint").notNull(),detail:jsonb("detail").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("reconciliation_events_time_idx").on(t.createdAt)]);
