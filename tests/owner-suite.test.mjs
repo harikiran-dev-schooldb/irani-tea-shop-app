@@ -1,0 +1,6 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {breakEven,productMargin,branchDirectory} from "../lib/owner-suite.ts";
+import {canUseView} from "../lib/shop-permissions.ts";
+test("break-even and pricing use explicit reviewed assumptions",()=>{assert.deepEqual(breakEven({fixedPaise:3000000,variablePercent:40,targetPaise:1200000,days:30}),{ratio:.6,monthly:5000000,target:7000000,daily:166667,dailyTarget:233334});assert.equal(breakEven({fixedPaise:100,variablePercent:100,targetPaise:0,days:30}),null);const p={id:"p",name:"Tea",pricePaise:1500,recipeCostPaise:650,recipeCount:3,unknownCostCount:0,quantity:0,grossRevenuePaise:0,historicalCostPaise:0};assert.equal(productMargin(p,50,50).suggestedPricePaise,1400);assert.equal(productMargin({...p,recipeCount:0},0,50),null);assert.equal(productMargin({...p,unknownCostCount:1},0,50),null);assert.equal(canUseView("manager","owner-suite"),false);});
+test("branch directory allows only explicit HTTPS roots",()=>{assert.deepEqual(branchDirectory(JSON.stringify([{name:"North",url:"https://north.example.com/"},{name:"No",url:"javascript:alert(1)"},{name:"No",url:"https://user:pass@host.test/"},{name:"No",url:"https://host.test/path"}])),[{name:"North",url:"https://north.example.com"}]);});

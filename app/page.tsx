@@ -54,6 +54,7 @@ import SmartBusinessHub from "@/components/SmartBusinessHub";
 import BatchInventoryHub from "@/components/BatchInventoryHub";
 import PurchaseOrdersHub from "@/components/PurchaseOrdersHub";
 import ReconciliationHub from "@/components/ReconciliationHub";
+import OwnerSuite from "@/components/OwnerSuite";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
@@ -92,6 +93,7 @@ type View =
   | "batches"
   | "purchase-orders"
   | "reconciliation"
+  | "owner-suite"
   | "profit"
   | "monthly"
   | "analytics"
@@ -137,6 +139,7 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "batches", label: "Batch inventory", icon: Package },
   { id: "purchase-orders", label: "Purchase orders", icon: Package },
   { id: "reconciliation", label: "Bank & UPI reconciliation", icon: BarChart3 },
+  { id: "owner-suite", label: "Owner decision centre", icon: BarChart3 },
   { id: "profit", label: "Profit reports", icon: BarChart3 },
 ];
 
@@ -633,7 +636,7 @@ function ShopManager() {
         <nav className="side-nav" aria-label="App navigation">
           {[
             { label: "Operations", ids: ["dashboard", "storefront", "orders", "menu", "online"] },
-            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "smart", "finance", "reconciliation", "expenses", "profit", "accounting", "refunds"] },
+            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "smart", "owner-suite", "finance", "reconciliation", "expenses", "profit", "accounting", "refunds"] },
             { label: "Management", ids: ["inventory", "batches", "purchase-orders", "staff", "loyalty"] },
           ].map(group => {
             const items = visibleNav.filter(item => group.ids.includes(item.id));
@@ -832,6 +835,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "purchase-orders" ? <PurchaseOrdersHub/> : null}
         {!loading && data.accessRole && view === "reconciliation" ? <ReconciliationHub/> : null}
+        {!loading && data.accessRole && view === "owner-suite" ? <OwnerSuite/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
         {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}

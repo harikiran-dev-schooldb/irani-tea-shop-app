@@ -9,6 +9,6 @@ export function canUseShopAction(role:ShopRole,kind:string){return role!=="cashi
 export function canUseView(role:ShopRole|undefined,view:string){
  if(!role)return false;
  if(role==="cashier")return view==="storefront";
- if(view==="reconciliation"||view==="purchase-orders"||view==="staff"||view==="finance"||view==="refunds"||view==="accounting")return role==="owner";
+ if(view==="owner-suite"||view==="reconciliation"||view==="purchase-orders"||view==="staff"||view==="finance"||view==="refunds"||view==="accounting")return role==="owner";
  return true;
 }
