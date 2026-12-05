@@ -1,0 +1,184 @@
+/* Final workspace theme layer. Scoped to screens; thermal receipt print styles are untouched.
+   Charcoal surfaces, restrained tea-gold accents, semantic status colours. */
+@media screen {
+  html:has(.app-shell.theme-dark), body:has(.app-shell.theme-dark) { background: #101214; color-scheme: dark; }
+  .app-shell.theme-dark {
+    --ir-bg: #101214;
+    --ir-surface: #191c20;
+    --ir-muted: #22262b;
+    --ir-raised: #2b3037;
+    --ir-text: #f2f4f7;
+    --ir-subtle: #b4bdc9;
+    --ir-border: #343b44;
+    --ir-control-border: #697480;
+    --ir-primary: #f4d39f;
+    --ir-primary-strong: #eac28a;
+    --ir-primary-text: #20170d;
+    --ir-accent: #30291f;
+    --ir-accent-text: #f3d6ad;
+    --ir-ring: #eac28a;
+    --ir-success: #84e1ae;
+    --ir-danger: #ffaaa5;
+    --ir-warning: #f3cf8a;
+    --ir-info: #a9c8ff;
+    --ir-shadow: 0 8px 24px #0003;
+    --ink: var(--ir-text); --coffee: var(--ir-primary); --espresso: var(--ir-primary-strong);
+    --brown: var(--ir-accent-text); --brown-2: var(--ir-subtle);
+    --paper: var(--ir-muted); --paper-light: var(--ir-surface); --line: var(--ir-border);
+    --gold: var(--ir-primary); --gold-light: var(--ir-accent-text); --red: var(--ir-danger);
+    --background: var(--ir-bg); --foreground: var(--ir-text);
+    --card: var(--ir-surface); --card-foreground: var(--ir-text);
+    --popover: var(--ir-raised); --popover-foreground: var(--ir-text);
+    --primary: var(--ir-primary-strong); --primary-foreground: var(--ir-primary-text);
+    --secondary: var(--ir-muted); --secondary-foreground: var(--ir-text);
+    --muted: var(--ir-muted); --muted-foreground: var(--ir-subtle);
+    --accent: var(--ir-accent); --accent-foreground: var(--ir-accent-text);
+    --destructive: var(--ir-danger); --border: var(--ir-border); --input: var(--ir-control-border); --ring: var(--ir-ring);
+    background: var(--ir-bg); color: var(--ir-text); accent-color: var(--ir-primary-strong);
+  }
+  .app-shell.theme-dark .workspace { background: var(--ir-bg); }
+  .app-shell.theme-dark .sidebar { background: #15181b; border-color: var(--ir-border); box-shadow: none; }
+  .app-shell.theme-dark .topbar { background: #15181b; border-color: var(--ir-border); box-shadow: none; backdrop-filter: none; }
+  .app-shell.theme-dark :is(.shop-brand,.shop-status,.owner-card) { background: var(--ir-muted); border-color: var(--ir-border); }
+  .app-shell.theme-dark .brand-cup { box-shadow: none; }
+  .app-shell.theme-dark :is(.shop-brand strong,.topbar h1,.owner-card strong,.profile-trigger-copy strong,.profile-dropdown-user strong) { color: var(--ir-text); }
+  .app-shell.theme-dark :is(.shop-brand small,.shop-status small,.owner-card small,.topbar p,.profile-trigger-copy small,.profile-dropdown-user small,.profile-chevron,.search-shortcut,.premium-nav-label) { color: var(--ir-subtle); }
+  .app-shell.theme-dark .premium-nav-label { font-size: 11px; letter-spacing: .065em; font-weight: 650; }
+  .app-shell.theme-dark .side-nav button { color: var(--ir-subtle); background: transparent; font-size: 13px; font-weight: 600; border-radius: 8px; }
+  .app-shell.theme-dark .side-nav button:hover { background: var(--ir-muted); color: var(--ir-text); border-color: transparent; }
+  .app-shell.theme-dark .side-nav button.active { background: var(--ir-accent); color: var(--ir-accent-text); border-color: #6e583c; box-shadow: inset 3px 0 0 var(--ir-primary-strong); }
+  .app-shell.theme-dark .side-nav button.active svg { color: var(--ir-primary); }
+  .app-shell.theme-dark .side-nav button.active b { color: var(--ir-primary-text); background: var(--ir-primary-strong); }
+  .app-shell.theme-dark .settings-row { color: var(--ir-danger); border-color: var(--ir-border); }
+  .app-shell.theme-dark .settings-row:hover:not(:disabled) { background: #352326; }
+  .app-shell.theme-dark :is(.sidebar-toggle,.theme-button,.search-button,.refresh-button,.mobile-menu,.mobile-nav-close,.install-button,.profile-trigger,.secondary,.table-pagination button,.row-actions button,.receipt-close,.command-search button,.command-footer kbd) {
+    background: var(--ir-muted); color: var(--ir-text); border-color: var(--ir-control-border); box-shadow: none;
+  }
+  .app-shell.theme-dark :is(.sidebar-toggle,.theme-button,.search-button,.refresh-button,.mobile-menu,.mobile-nav-close,.install-button,.profile-trigger,.secondary,.table-pagination button,.row-actions button,.receipt-close):hover:not(:disabled),
+  .app-shell.theme-dark .profile-trigger[aria-expanded="true"] { background: var(--ir-raised); color: var(--ir-text); border-color: var(--ir-ring); }
+  .app-shell.theme-dark :is(.primary,.quick-order,.modal-submit,.checkout-btn,.pwa-update button:not(.pwa-dismiss),.oo-primary) {
+    background: var(--ir-primary-strong); color: var(--ir-primary-text); border-color: var(--ir-primary-strong); box-shadow: none;
+  }
+  .app-shell.theme-dark :is(.primary,.quick-order,.modal-submit,.checkout-btn,.pwa-update button:not(.pwa-dismiss),.oo-primary):hover:not(:disabled) { background: var(--ir-primary); border-color: var(--ir-primary); color: var(--ir-primary-text); }
+  .app-shell.theme-dark .welcome { min-height: 142px; background: linear-gradient(112deg,#252a30,#1c2024 67%,#27251f); border: 1px solid var(--ir-border); box-shadow: none; color: var(--ir-text); }
+  .app-shell.theme-dark .welcome h2 { font-size: clamp(27px,3vw,36px); font-weight: 750; line-height: 1.14; }
+  .app-shell.theme-dark .welcome .eyebrow { color: var(--ir-primary); }
+  .app-shell.theme-dark .welcome p:last-child { color: var(--ir-subtle); }
+  .app-shell.theme-dark .hero-action { background: var(--ir-primary-strong); color: var(--ir-primary-text); border-color: var(--ir-primary-strong); }
+  .app-shell.theme-dark .hero-action-secondary { background: var(--ir-muted); color: var(--ir-text); border-color: var(--ir-control-border); }
+  .app-shell.theme-dark .hero-action:hover { box-shadow: none; border-color: var(--ir-ring); }
+  .app-shell.theme-dark :is(.metric,.panel,.menu-item,.daily-close,.daily-report,.expense-card,.basket,.biz-stat,.biz-panel,.entry-modal,.command-dialog,.profile-dropdown,.confirm-dialog,.payment-summary article,.receipt-modal,.oo-panel) { background: var(--ir-surface); border-color: var(--ir-border); color: var(--ir-text); box-shadow: none; border-radius: 12px; }
+  .app-shell.theme-dark :is(.metric:hover,.menu-item:hover) { transform: none; border-color: var(--ir-control-border); box-shadow: none; }
+  .app-shell.theme-dark .metric { padding: 18px; }
+  .app-shell.theme-dark .metric > strong { font-size: clamp(23px,2.1vw,31px); color: var(--ir-text); line-height: 1.22; }
+  .app-shell.theme-dark .metric > span { font-size: 13px; margin-top: 14px; color: var(--ir-subtle); }
+  .app-shell.theme-dark .metric > small { font-size: 11px; line-height: 1.45; color: var(--ir-subtle); }
+  .app-shell.theme-dark :is(.metric-icon,.quick-icon,.transaction-icon,.expense-icon,.payment-icon,.report-date > svg,.owner-avatar,.profile-avatar,.counter-item-icon,.command-result-icon,.biz-stat-icon,.empty-state > span,.ranking-list > div > b,.order-number) { background: var(--ir-accent); color: var(--ir-accent-text); box-shadow: none; }
+  .app-shell.theme-dark :is(.metric-icon.coffee,.quick-icon.coffee,.payment-icon.cash,.payment-badge.cash) { background: #20392e; color: var(--ir-success); }
+  .app-shell.theme-dark :is(.metric-icon.red,.quick-icon.red) { background: #3d272b; color: var(--ir-danger); }
+  .app-shell.theme-dark :is(.metric-icon.blue,.payment-icon.online,.payment-badge.online) { background: #243449; color: var(--ir-info); }
+  .app-shell.theme-dark :is(.panel-head h3,.page-tools h3,.biz-heading h2,.biz-panel-title h3,.biz-stat strong,.menu-copy h3,.menu-copy strong,.order-row strong,.table-row strong,.transaction strong,.daily-report strong,.report-splits b,.report-splits > strong,.basket strong,.counter-item-name,.counter-item-foot strong,.expense-card h3,.receipt-total strong,.confirm-dialog h2,.section-title-row h2,.closing-grid strong) { color: var(--ir-text); }
+  .app-shell.theme-dark :is(.panel-head span,.eyebrow,.page-tools p,.menu-copy span,.menu-copy small,.transaction div small,.order-row small,.expense-card p,.expense-card small,.daily-report small,.report-date small,.report-splits span,.basket-line small,.quick-panel button small,.mini-empty,.empty-state,.monthly-note,.biz-stat > span:not(.biz-stat-icon),.biz-stat small,.biz-panel-title small,.biz-heading > div > p:last-child,.biz-field > span,.biz-table td small,.biz-empty,.command-section button small,.command-footer,.confirm-dialog p,.receipt-meta,.receipt-brand p,.receipt-lines span small,.receipt-payment,.biz-chart-day small,.biz-chart-legend,.monthly-chart-day,.monthly-legend,.ranking-list span small,.stock-alert-list span small,.counter-item-top small) { color: var(--ir-subtle); }
+  .app-shell.theme-dark :is(.panel-head span,.eyebrow,.biz-panel-title small) { font-size: 11px; letter-spacing: .06em; }
+  .app-shell.theme-dark :is(.biz-heading > div > p:last-child,.monthly-note,.biz-help,.biz-error) { font-size: 13px; line-height: 1.6; }
+  .app-shell.theme-dark .biz-stat > span:not(.biz-stat-icon) { font-size: 13px; line-height: 1.4; }
+  .app-shell.theme-dark .biz-stat strong { font-size: clamp(21px,2vw,28px); }
+  .app-shell.theme-dark :is(.panel-head,.table-row,.table-pagination,.transaction,.order-row,.basket-line,.quick-panel > button,.command-search,.command-section + .command-section,.profile-dropdown-user,.biz-table td,.monthly-table td,.receipt-lines,.receipt-meta,.receipt-total) { border-color: var(--ir-border); }
+  .app-shell.theme-dark :is(.table-head,.biz-table thead th,.monthly-table thead,.monthly-table tfoot,.command-footer) { background: var(--ir-muted); color: var(--ir-subtle); border-color: var(--ir-border); }
+  .app-shell.theme-dark .biz-table { font-size: 13px; }
+  .app-shell.theme-dark .biz-table th[scope="row"] { position: static; background: transparent; color: var(--ir-text); border-bottom: 1px solid var(--ir-border); font-size: 13px; font-weight: 600; letter-spacing: normal; }
+  .app-shell.theme-dark .biz-table td { color: var(--ir-text); }
+  .app-shell.theme-dark :is(.table-row:hover,.quick-panel > button:hover,.biz-table tbody tr:hover,.monthly-table tbody tr:hover,.command-section button:hover,.profile-dropdown button:hover) { background: var(--ir-muted); }
+  .app-shell.theme-dark :is(.profile-dropdown button,.command-section button) { color: var(--ir-text); }
+  .app-shell.theme-dark .profile-dropdown button:last-child { color: var(--ir-danger); }
+  .app-shell.theme-dark :is(.report-toolbar,.page-date-filter,.search-field,.counter-search,.period-tabs,.biz-tabs,.quantity-stepper,.stock-stepper,.closing-grid > div,.closing-grid > label,.biz-report-filter label) { background: var(--ir-muted); color: var(--ir-subtle); border-color: var(--ir-border); }
+  .app-shell.theme-dark :is(.report-toolbar,.biz-form,.entry-modal,.closing-grid,.biz-report-filter,.counter-search,.search-field,.receipt-paper-option,.oo) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+    color-scheme: dark; background: var(--ir-bg); color: var(--ir-text); border-color: var(--ir-control-border); font-size: 14px;
+  }
+  .app-shell.theme-dark :is(input,textarea)::placeholder { color: #aab3bf; opacity: 1; }
+  .app-shell.theme-dark :is(input,select,textarea,button,a):focus-visible { outline: 2px solid var(--ir-ring); outline-offset: 3px; }
+  .app-shell.theme-dark :is(input,select,textarea):focus { border-color: var(--ir-ring); box-shadow: 0 0 0 3px #eac28a26; }
+  .app-shell.theme-dark :is(.report-toolbar label,.entry-modal label,.biz-field > span,.counter-heading span) { color: var(--ir-subtle); }
+  .app-shell.theme-dark :is(.panel-head button,.text-button,.oo a) { color: var(--ir-accent-text); }
+  .app-shell.theme-dark :is(.date-presets button,.counter-categories button,.payment-choice button) { background: var(--ir-muted); color: var(--ir-text); border-color: var(--ir-control-border); }
+  .app-shell.theme-dark :is(.period-tabs button,.biz-tabs button) { color: var(--ir-subtle); }
+  .app-shell.theme-dark :is(.period-tabs button.active,.biz-tabs button.active,.counter-categories button.active,.payment-choice button.active,.date-presets button[aria-pressed="true"]) { background: var(--ir-accent); color: var(--ir-accent-text); border-color: var(--ir-ring); box-shadow: none; }
+  .app-shell.theme-dark .counter-menu button { background: var(--ir-surface); color: var(--ir-text); border-color: var(--ir-border); }
+  .app-shell.theme-dark .counter-menu button:hover:not(:disabled) { background: var(--ir-muted); border-color: var(--ir-ring); }
+  .app-shell.theme-dark .counter-menu button.selected { background: var(--ir-accent); border-color: var(--ir-ring); box-shadow: inset 0 0 0 1px var(--ir-ring); }
+  .app-shell.theme-dark :is(.counter-item-foot em,.stock-stepper button,.quantity-stepper button) { color: var(--ir-accent-text); background: var(--ir-accent); border-color: var(--ir-border); }
+  .app-shell.theme-dark :is(.cash-hero,.expense-summary,.modal-head) { background: var(--ir-muted); color: var(--ir-text); border-color: var(--ir-border); box-shadow: none; }
+  .app-shell.theme-dark :is(.cash-hero span,.cash-hero small,.expense-summary span,.expense-summary small,.modal-head p) { color: var(--ir-subtle); }
+  .app-shell.theme-dark .modal-backdrop,.app-shell.theme-dark .sidebar-backdrop { background: #080a0dbb; }
+  .app-shell.theme-dark :is(.sync-state.synced,.status.ready,.status-dot.ready) { background: #20392e; color: var(--ir-success); border-color: #39634e; }
+  .app-shell.theme-dark :is(.sync-state.local,.status.preparing,.status-dot.preparing,.oo-status) { background: #382f21; color: var(--ir-warning); border-color: #6f5835; }
+  .app-shell.theme-dark :is(.status.completed,.status-dot.completed) { background: var(--ir-raised); color: var(--ir-subtle); }
+  .app-shell.theme-dark :is(.sync-state.offline,.error-banner,.biz-error,.counter-error,.inline-action-error,.oo-error) { background: #3b2629; color: var(--ir-danger); border-color: #815054; }
+  .app-shell.theme-dark :is(.biz-low,.biz-loss,.monthly-negative,.closing-grid .short strong) { color: var(--ir-danger) !important; }
+  .app-shell.theme-dark :is(.biz-gain,.closing-grid .balanced strong) { color: var(--ir-success) !important; }
+  .app-shell.theme-dark .closing-grid .over strong { color: var(--ir-warning); }
+  .app-shell.theme-dark .biz-help { background: var(--ir-muted); color: var(--ir-subtle); border-color: var(--ir-border); }
+  .app-shell.theme-dark :is(.monthly-bars,.biz-chart-bars) { border-color: var(--ir-border); }
+  .app-shell.theme-dark :is(.monthly-bars i,.monthly-legend i,.biz-chart-bars span,.biz-chart-legend i) { background: var(--ir-primary-strong); }
+  .app-shell.theme-dark :is(.monthly-bars i+i,.monthly-legend span+span i,.biz-chart-bars span+span,.biz-chart-legend i:nth-of-type(2)) { background: #8aa9df; }
+  .app-shell.theme-dark :is(.staff-mobile-nav,.pwa-update,.oo-bottom) { background: #15181b; color: var(--ir-text); border-color: var(--ir-border); }
+  .app-shell.theme-dark .staff-mobile-nav button { color: var(--ir-subtle); }
+  .app-shell.theme-dark .staff-mobile-nav button[aria-current="page"] { background: var(--ir-accent); color: var(--ir-accent-text); }
+  .app-shell.theme-dark .online-inbox { background: var(--ir-bg); color: var(--ir-text); }
+  .app-shell.theme-dark .online-inbox small { color: var(--ir-subtle); }
+  .app-shell.theme-dark .paytm-pilot img { background: #fff; }
+  .app-shell.theme-dark :is(button:disabled,input:disabled,select:disabled) { opacity: .55; cursor: not-allowed; }
+  /* Keep navigation scrollable independently from persistent identity/footer.
+     The same structure works in a collapsed rail and narrow drawer. */
+  .app-shell .sidebar { overflow: hidden; }
+  .app-shell .sidebar > :not(.side-nav) { flex-shrink: 0; }
+  .app-shell .side-nav { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; align-content: start; scrollbar-width: thin; padding: 10px 3px 12px 0; gap: 13px; }
+  .app-shell .shop-status { margin: 8px 0; }
+  .app-shell .premium-nav-group { gap: 3px; }
+  .app-shell .premium-nav-group button { min-height: 40px; }
+  .app-shell .premium-nav-group button span { min-width: 0; overflow-wrap: anywhere; }
+  .app-shell.theme-dark .side-nav { scrollbar-color: #525a65 transparent; }
+  .app-shell .biz-table-scroll { scrollbar-width: thin; }
+  .app-shell .button-pair { flex-wrap: wrap; }
+  @media (min-width: 901px) {
+    .app-shell.theme-dark .sidebar { border-radius: 14px; }
+    .app-shell.theme-dark .page-content,.app-shell.theme-dark .counter-layout { padding-left: clamp(20px,2.4vw,36px); padding-right: clamp(20px,2.4vw,36px); }
+    .app-shell.theme-dark .topbar { padding-left: clamp(20px,2.4vw,36px); padding-right: clamp(20px,2.4vw,36px); }
+    .app-shell.theme-dark .metric-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,172px),1fr)); gap: 12px; }
+    .app-shell.theme-dark .basket { top: 84px; }
+  }
+  @media (max-width: 900px) {
+    .app-shell .sidebar { overflow: hidden; }
+    .app-shell .shop-status { display: none; }
+    .app-shell .premium-nav-group button { min-height: 46px; }
+    .app-shell.theme-dark .welcome { min-height: auto; }
+    .app-shell.theme-dark .metric { padding: 14px; }
+    .app-shell.theme-dark .biz-heading { flex-wrap: wrap; }
+    .app-shell.theme-dark .biz-table-scroll { max-width: 100%; }
+  }
+  @media (max-height: 700px) {
+    .app-shell .shop-status,.app-shell .sidebar .owner-card { display: none; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .auth-page.premium-auth,.auth-loading { color-scheme: dark; background: #101214; color: #f2f4f7; }
+    .premium-auth-shell { background: #191c20; border-color: #343b44; box-shadow: none; }
+    .premium-auth-story { background: #22262b; }
+    .premium-auth .auth-card { background: #191c20; color: #f2f4f7; }
+    .premium-auth :is(.auth-brand h1,.premium-auth-copy h2,.premium-auth-mobile-brand strong,.auth-heading h2,.auth-sent strong) { color: #f2f4f7; }
+    .premium-auth :is(.premium-auth-kicker,.premium-auth-copy h2 span,.auth-links button,.auth-phone-field svg) { color: #f3d6ad; }
+    .premium-auth :is(.auth-brand span,.premium-auth-copy > p:last-child,.premium-auth-features p,.premium-auth-credit,.auth-heading p,.auth-help,.auth-sent,.auth-footer,.auth-form > label,.premium-auth-mobile-brand small,.premium-auth-mobile-credit) { color: #b4bdc9; }
+    .premium-auth :is(.auth-phone-field,.auth-otp,.auth-accounts button,.premium-auth-features > div > span) { background: #101214; color: #f2f4f7; border-color: #697480; }
+    .premium-auth :is(.auth-phone-field input,.auth-phone-field span) { color: #f2f4f7; }
+    .premium-auth .auth-submit { background: #eac28a; color: #20170d; border-color: #eac28a; }
+    .premium-auth :is(.auth-phone-field,.auth-otp):focus-within { border-color: #eac28a; }
+    .oo:not(.online-inbox) { color-scheme: dark; background: #101214; color: #f2f4f7; }
+    .oo:not(.online-inbox) :is(.oo-card,.oo-panel,.oo-bottom) { background: #191c20; border-color: #343b44; box-shadow: none; }
+    .oo:not(.online-inbox) :is(button,select,input,textarea) { background: #22262b; color: #f2f4f7; border-color: #697480; }
+    .oo:not(.online-inbox) :is(.oo-primary,.oo-categories button[aria-pressed="true"]) { background: #eac28a; color: #20170d; border-color: #eac28a; }
+    .oo:not(.online-inbox) small { color: #b4bdc9; }
+    .oo:not(.online-inbox) :is(a,.oo-product-icon,.oo-status,.oo-bottom button[aria-current="page"]) { color: #f3d6ad; }
+    .oo:not(.online-inbox) :is(.oo-product-icon,.oo-status,.oo-bottom button[aria-current="page"]) { background: #30291f; }
+    .oo:not(.online-inbox) .oo-error { background: #3b2629; color: #ffaaa5; border-color: #815054; }
+  }
+  @media(prefers-reduced-motion:reduce) { .app-shell * { scroll-behavior: auto; transition: none; } }
+}

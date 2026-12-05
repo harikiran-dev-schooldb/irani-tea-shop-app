@@ -6,6 +6,7 @@ import "./premium.css";
 import "./business.css";
 import "./pwa.css";
 import "./schooldb-workspace.css";
+import "./charcoal-workspace.css";
 
 export const metadata: Metadata = {
   applicationName: "Irani Tea",
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#43271c",
+  themeColor: "#faf7f2",
   colorScheme: "light dark",
   viewportFit: "cover",
 };

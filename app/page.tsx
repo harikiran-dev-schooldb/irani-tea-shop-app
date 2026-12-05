@@ -476,6 +476,14 @@ function ShopManager() {
     return () => document.removeEventListener("pointerdown", onOutsideClick);
   }, [profileOpen]);
 
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    const original = meta.content;
+    meta.content = theme === "dark" ? "#15181b" : "#faf7f2";
+    return () => { meta.content = original; };
+  }, [theme]);
+
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
     writePreference("irani-tea-workspace-theme", next);
@@ -639,10 +647,12 @@ function ShopManager() {
         <nav className="side-nav" aria-label="App navigation">
           {[
             { label: "Operations", ids: ["dashboard", "storefront", "orders", "menu", "online"] },
-            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "smart", "owner-suite", "finance", "reconciliation", "paytm", "expenses", "profit", "accounting", "refunds"] },
-            { label: "Management", ids: ["inventory", "batches", "purchase-orders", "staff", "loyalty"] },
+            { label: "Business insights", ids: ["owner-suite", "smart", "analytics", "profit", "monthly"] },
+            { label: "Finance & payments", ids: ["cashflow", "accounting", "finance", "expenses", "reconciliation", "refunds", "paytm"] },
+            { label: "Stock & purchasing", ids: ["inventory", "batches", "purchase-orders"] },
+            { label: "People & customers", ids: ["staff", "loyalty"] },
           ].map(group => {
-            const items = visibleNav.filter(item => group.ids.includes(item.id));
+            const items = group.ids.flatMap(id => visibleNav.filter(item => item.id === id));
             if (!items.length) return null;
             return <div className="premium-nav-group" key={group.label}>
               <p className="premium-nav-label">{group.label}</p>

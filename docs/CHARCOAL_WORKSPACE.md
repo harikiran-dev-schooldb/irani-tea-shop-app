@@ -1,0 +1,7 @@
+# Charcoal workspace and release checks
+
+The screenshot review identified a brown-on-brown visual hierarchy and a Manager role. The final screen-only stylesheet replaces dark workspace surfaces with charcoal neutrals and tea-gold accents, improves semantic status text, typography, form borders, tabular values, navigation scroll and group ordering, and supports system dark preference on sign-in/public ordering. Light theme remains available. Thermal print rules remain unchanged. The theme contrast unit test checks the declared text/background pairs and control borders, not every rendered component or full accessibility conformance.
+
+Owner access: configure only the verified business account through SHOP_OWNER_EMAILS in Vercel production. Existing legacy allowlist and verified Clerk email checks still apply; do not grant owner access to all managers or unverified emails. Re-login and confirm Owner decision centre and other protected views; no account credentials in this repository.
+
+Provider flags remain disabled until Paytm merchant approval and approved WhatsApp template/consent/credentials are available. No new branch database or Vercel project is provisioned without branch identity and isolation requirements. The separate-deployment directory is not centralized multi-branch reporting. No offline authentication bypass; queue resync requires authenticated access. Browser/device and external provider testing require authorized sessions. This CSS release requires no database migration.
