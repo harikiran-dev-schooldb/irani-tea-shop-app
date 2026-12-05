@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type { MenuItem } from "@/lib/shop-data";
 
-type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "batches" | "purchase-orders" | "reconciliation" | "profit" | "monthly" | "analytics" | "smart" | "finance" | "staff" | "refunds" | "accounting" | "loyalty" | "online";
+type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "batches" | "purchase-orders" | "reconciliation" | "owner-suite" | "paytm" | "profit" | "monthly" | "analytics" | "smart" | "finance" | "staff" | "refunds" | "accounting" | "loyalty" | "online";
 
 type Props = {
   open: boolean;
@@ -52,6 +52,8 @@ const destinations = [
   { id: "batches", label: "Batch inventory", description: "Expiry tracking, batch purchases and disposal", icon: Package },
   { id: "purchase-orders", label: "Purchase orders", description: "Supplier orders, incoming stock and partial receipts", icon: Package },
   { id: "reconciliation", label: "Bank & UPI reconciliation", description: "Import credits, review payment matches and daily discrepancies", icon: BarChart3 },
+  { id: "owner-suite", label: "Owner decision centre", description: "Break-even, menu pricing, alerts and branch directory", icon: BarChart3 },
+  { id: "paytm", label: "Paytm QR pilot", description: "Gated dynamic QR and signed payment checks", icon: BarChart3 },
   { id: "profit", label: "Profit reports", description: "All-time profit, costs and CSV exports", icon: BarChart3 },
 ] as const;
 

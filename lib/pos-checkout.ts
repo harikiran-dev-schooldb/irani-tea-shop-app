@@ -30,3 +30,22 @@ export function readPending(raw:string|null):PendingCheckout|null{
  if(typeof p.queuedAt!=="string"||!Number.isFinite(Date.parse(p.queuedAt))||p.items.some(x=>typeof x.name!=="string"||!Number.isSafeInteger(x.price)||x.price<=0)||p.items.reduce((n,x)=>n+x.price*x.quantity,0)!==p.total)throw new Error("Pending checkout is unreadable.");
  return p;
 }
+
+export const MAX_PENDING_CHECKOUTS=20;
+/** Same account-scoped storage key, accepting the previous single-order format. */
+export function readCheckoutQueue(raw:string|null):PendingCheckout[]{
+ if(!raw)return [];
+ const value:unknown=JSON.parse(raw);
+ const records=Array.isArray(value)?value:[value];
+ if(records.length>MAX_PENDING_CHECKOUTS)throw new Error("Pending checkout queue exceeds its supported limit.");
+ const queue=records.map(item=>{const p=readPending(JSON.stringify(item));if(!p)throw new Error("Invalid pending checkout.");return p;});
+ if(new Set(queue.map(p=>p.requestId)).size!==queue.length||queue.length>1&&queue.some(p=>p.paymentMode!=="cash"))throw new Error("Pending checkout queue requires owner review.");
+ return queue;
+}
+export function queuedQuantity(queue:PendingCheckout[],id:string){return queue.reduce((sum,p)=>sum+p.items.filter(x=>x.id===id).reduce((n,x)=>n+x.quantity,0),0);}
+export function appendCheckout(queue:PendingCheckout[],p:PendingCheckout){
+ if(queue.length>=MAX_PENDING_CHECKOUTS)throw Error("Offline queue is full. Sync existing sales first.");
+ if(queue.some(x=>x.requestId===p.requestId))throw Error("Checkout ID already queued.");
+ if(queue.length&&(p.paymentMode!=="cash"||queue.some(x=>x.paymentMode!=="cash")))throw Error("Resolve the pending online payment first.");
+ return [...queue,p];
+}

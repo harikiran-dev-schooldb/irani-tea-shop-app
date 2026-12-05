@@ -1,0 +1,5 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readCheckoutQueue,appendCheckout,queuedQuantity,MAX_PENDING_CHECKOUTS} from "../lib/pos-checkout.ts";
+const make=(n,mode="cash")=>({requestId:"00000000-0000-4000-8000-"+String(n).padStart(12,"0"),paymentMode:mode,total:20,itemCount:2,items:[{id:"11111111-1111-4111-8111-111111111111",name:"Tea",price:10,quantity:2}],queuedAt:"2026-12-01T00:00:00Z"});
+test("single record migration, FIFO queue and local stock reservation",()=>{const one=make(1),two=make(2);assert.deepEqual(readCheckoutQueue(JSON.stringify(one)),[one]);const q=appendCheckout([one],two);assert.deepEqual(readCheckoutQueue(JSON.stringify(q)),q);assert.equal(queuedQuantity(q,one.items[0].id),4);assert.throws(()=>appendCheckout(q,one));assert.throws(()=>appendCheckout(q,make(3,"online")));assert.throws(()=>appendCheckout([make(3,"online")],one));assert.throws(()=>readCheckoutQueue(JSON.stringify([one,one])));assert.throws(()=>appendCheckout(Array.from({length:MAX_PENDING_CHECKOUTS},(_,i)=>make(i)),make(21)));});

@@ -435,3 +435,14 @@ export const reconciliationEvents=pgTable("reconciliation_events",{
  id:uuid("id").primaryKey(),kind:text("kind").notNull(),actorId:text("actor_id").notNull(),
  fingerprint:text("fingerprint").notNull(),detail:jsonb("detail").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
 },t=>[index("reconciliation_events_time_idx").on(t.createdAt)]);
+
+export const dailyReportDeliveries=pgTable("daily_report_deliveries",{
+ businessDate:date("business_date").primaryKey(),status:text("status").notNull().default("attempting"),
+ providerMessageId:text("provider_message_id"),attemptedAt:timestamp("attempted_at",{withTimezone:true}).notNull().defaultNow(),updatedAt:timestamp("updated_at",{withTimezone:true}).notNull().defaultNow()
+},t=>[check("daily_report_delivery_status",sql`${t.status} in ('attempting','accepted','failed','unknown')`)]);
+export const paytmCheckoutIntents=pgTable("paytm_checkout_intents",{
+ id:uuid("id").primaryKey(),actorId:text("actor_id").notNull(),merchantId:text("merchant_id").notNull(),mode:text("mode").notNull(),
+ providerOrderId:text("provider_order_id").notNull(),fingerprint:text("fingerprint").notNull(),intent:jsonb("intent").$type<{requestId:string;paymentMode:"online";total:number;itemCount:number;items:{id:string;quantity:number}[]}>().notNull(),
+ amountRupees:integer("amount_rupees").notNull(),state:text("state").notNull().default("creating"),qrImage:text("qr_image"),txnId:text("txn_id"),
+ checkedAt:timestamp("checked_at",{withTimezone:true}),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow()
+},t=>[uniqueIndex("paytm_provider_order_unique").on(t.providerOrderId),uniqueIndex("paytm_txn_unique").on(t.merchantId,t.txnId).where(sql`${t.txnId} is not null`),uniqueIndex("paytm_actor_open_unique").on(t.actorId).where(sql`${t.state} in ('creating','ready','verified','review')`),check("paytm_amount_valid",sql`${t.amountRupees}>0`),check("paytm_mode_valid",sql`${t.mode} in ('staging','production')`),check("paytm_state_valid",sql`${t.state} in ('creating','ready','verified','review','failed','completed','test-verified')`)]);

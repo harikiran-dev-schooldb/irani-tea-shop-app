@@ -54,6 +54,8 @@ import SmartBusinessHub from "@/components/SmartBusinessHub";
 import BatchInventoryHub from "@/components/BatchInventoryHub";
 import PurchaseOrdersHub from "@/components/PurchaseOrdersHub";
 import ReconciliationHub from "@/components/ReconciliationHub";
+import OwnerSuite from "@/components/OwnerSuite";
+import PaytmPilot from "@/components/PaytmPilot";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
@@ -61,7 +63,7 @@ import AccountingHub from "@/components/AccountingHub";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
 import { canUseView } from "@/lib/shop-permissions";
-import { readPending, type PendingCheckout } from "@/lib/pos-checkout";
+import { readCheckoutQueue, appendCheckout, queuedQuantity, MAX_PENDING_CHECKOUTS, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
   DailyClosing,
   MenuItem,
@@ -92,6 +94,8 @@ type View =
   | "batches"
   | "purchase-orders"
   | "reconciliation"
+  | "owner-suite"
+  | "paytm"
   | "profit"
   | "monthly"
   | "analytics"
@@ -137,6 +141,8 @@ const nav: { id: View; label: string; icon: typeof Store }[] = [
   { id: "batches", label: "Batch inventory", icon: Package },
   { id: "purchase-orders", label: "Purchase orders", icon: Package },
   { id: "reconciliation", label: "Bank & UPI reconciliation", icon: BarChart3 },
+  { id: "owner-suite", label: "Owner decision centre", icon: BarChart3 },
+  { id: "paytm", label: "Paytm QR pilot", icon: Smartphone },
   { id: "profit", label: "Profit reports", icon: BarChart3 },
 ];
 
@@ -633,7 +639,7 @@ function ShopManager() {
         <nav className="side-nav" aria-label="App navigation">
           {[
             { label: "Operations", ids: ["dashboard", "storefront", "orders", "menu", "online"] },
-            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "smart", "finance", "reconciliation", "expenses", "profit", "accounting", "refunds"] },
+            { label: "Finance & reports", ids: ["cashflow", "monthly", "analytics", "smart", "owner-suite", "finance", "reconciliation", "paytm", "expenses", "profit", "accounting", "refunds"] },
             { label: "Management", ids: ["inventory", "batches", "purchase-orders", "staff", "loyalty"] },
           ].map(group => {
             const items = visibleNav.filter(item => group.ids.includes(item.id));
@@ -832,6 +838,8 @@ function ShopManager() {
         {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "purchase-orders" ? <PurchaseOrdersHub/> : null}
         {!loading && data.accessRole && view === "reconciliation" ? <ReconciliationHub/> : null}
+        {!loading && data.accessRole && view === "owner-suite" ? <OwnerSuite/> : null}
+        {!loading && data.accessRole && view === "paytm" ? <PaytmPilot/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
         {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
@@ -1942,14 +1950,17 @@ function Counter({
   const [counterSaving, setCounterSaving] = useState(false);
   const checkoutInFlight = useRef(false);
   const [counterError, setCounterError] = useState("");
-  const [pending,setPending]=useState<PendingCheckout|null>(null);
+  const [queue,setQueue]=useState<PendingCheckout[]>([]);
+  const pending=queue[0]??null;
+  const queueBlocked=queue.length>=MAX_PENDING_CHECKOUTS||queue.some(p=>p.paymentMode==="online");
   const [queueReady,setQueueReady]=useState(false);
   useEffect(()=>{
-    const frame=window.requestAnimationFrame(()=>{
-      try { if(!pendingKey)throw new Error("Sign in to use the counter."); setPending(readPending(window.localStorage.getItem(pendingKey)));setQueueReady(true); }
-      catch(error){setCounterError(error instanceof Error?error.message:"Cannot read pending checkout.");setQueueReady(false);}
-    });
-    return ()=>window.cancelAnimationFrame(frame);
+    function refreshQueue(){try { if(!pendingKey)throw new Error("Sign in to use the counter."); setQueue(readCheckoutQueue(window.localStorage.getItem(pendingKey)));setQueueReady(true); }
+      catch(error){setCounterError(error instanceof Error?error.message:"Cannot read pending checkout.");setQueueReady(false);}}
+    const frame=window.requestAnimationFrame(refreshQueue);
+    const onStorage=(e:StorageEvent)=>{if(e.key===pendingKey||e.key===null)refreshQueue();};
+    window.addEventListener("storage",onStorage);
+    return ()=>{window.cancelAnimationFrame(frame);window.removeEventListener("storage",onStorage);};
   },[pendingKey]);
   const [counterQuery, setCounterQuery] = useState("");
   const [counterCategory, setCounterCategory] = useState("All");
@@ -1969,39 +1980,40 @@ function Counter({
     if (index < 0) return;
     setBasket((items) => items.filter((_, itemIndex) => itemIndex !== index));
   };
-  async function finish() {
-    if ((!total&&!pending) || checkoutInFlight.current||!queueReady||!pendingKey) return;
-    checkoutInFlight.current = true;
-    setCounterSaving(true);
-    setCounterError("");
-    try {
-      // Web Locks serializes checkout attempts across tabs for the same account.
-      // Without it, do not risk competing durable queue writes.
-      if(!navigator.locks)throw new Error("Use a supported secure browser for retry-safe checkout.");
+  async function finish(retry=false) {
+    if((retry?!pending:!basket.length)||checkoutInFlight.current||!queueReady||!pendingKey)return;
+    checkoutInFlight.current=true;setCounterSaving(true);setCounterError("");
+    try{
+      if(!navigator.locks)throw Error("Use a supported secure browser for retry-safe checkout.");
       await navigator.locks.request(pendingKey,async()=>{
-        let queued=readPending(window.localStorage.getItem(pendingKey));
-        if(queued&&pending?.requestId!==queued.requestId){
-          setPending(queued);
-          throw new Error("An earlier checkout is pending. Review it and retry; do not collect payment again.");
+        let queued=readCheckoutQueue(window.localStorage.getItem(pendingKey));
+        if(JSON.stringify(queued.map(x=>x.requestId))!==JSON.stringify(queue.map(x=>x.requestId))){
+          setQueue(queued);throw Error("The queue changed in another tab. Review it before continuing.");
         }
-        if(!queued){
-          if(pending)throw new Error("This checkout was cleared in another tab. Refresh before starting another order.");
-          if(!navigator.onLine&&paymentMode==="online")throw new Error("UPI must be manually verified online before checkout.");
-          queued={requestId:crypto.randomUUID(),paymentMode,total,itemCount:basket.length,queuedAt:new Date().toISOString(),items:basketLines.map(item=>({id:item.id,name:item.name,quantity:item.quantity,price:item.price}))};
-          // Persist BEFORE sending. Storage errors block sale submission.
-          window.localStorage.setItem(pendingKey,JSON.stringify(queued));
-          setPending(queued);
+        if(!retry){
+          if((!navigator.onLine||queued.length>0)&&paymentMode!=="cash")throw Error("Online payment requires connection and an empty pending queue.");
+          if(queued.length>=MAX_PENDING_CHECKOUTS||queued.some(x=>x.paymentMode==="online"))throw Error("Resolve earlier pending payments first.");
+          for(const item of basketLines){
+            if(item.quantity+queuedQuantity(queued,item.id)>item.stockQty)throw Error("Pending and current quantities exceed cached stock. Sync first.");
+          }
+          const entry:PendingCheckout={requestId:crypto.randomUUID(),paymentMode,total,itemCount:basket.length,queuedAt:new Date().toISOString(),items:basketLines.map(item=>({id:item.id,name:item.name,quantity:item.quantity,price:item.price}))};
+          const alreadyQueued=queued.length>0;
+          queued=appendCheckout(queued,entry);
+          window.localStorage.setItem(pendingKey,JSON.stringify(queued));setQueue(queued);
+          setBasket([]);setPaymentMode("cash");
+          if(alreadyQueued||!navigator.onLine){
+            setCounterError("Cash sale saved locally, not recorded in the ledger. Sync in order when connected. Do not collect again.");return;
+          }
         }
-        if(!navigator.onLine){setCounterError("Order saved on this device, not in the sales ledger. Reconnect and retry the same checkout.");return;}
-        const result=await post({kind:"order",...queued});
-        if(!result.checkoutReceipt)throw new Error("Checkout confirmation unavailable. Retry the same pending order.");
-        window.localStorage.removeItem(pendingKey);
-        setPending(null);
-        setBasket([]);
-        setPaymentMode("cash");
-        showReceipt(result.checkoutReceipt);
+        if(!navigator.onLine)throw Error("Reconnect before confirming the first queued sale.");
+        const first=queued[0];if(!first)throw Error("Queue changed. Refresh and review.");
+        const result=await post({kind:"order",...first});
+        if(!result.checkoutReceipt)throw Error("Confirmation unavailable. Retry the same queued sale.");
+        const remaining=queued.slice(1);
+        if(remaining.length)window.localStorage.setItem(pendingKey,JSON.stringify(remaining));else window.localStorage.removeItem(pendingKey);
+        setQueue(remaining);showReceipt(result.checkoutReceipt);
       });
-    }catch(caught){setCounterError(caught instanceof Error?caught.message:"Could not confirm this order. Retry the same checkout.");}
+    }catch(caught){setCounterError(caught instanceof Error?caught.message:"Could not confirm this sale. Retry the same queued entry.");}
     finally{checkoutInFlight.current=false;setCounterSaving(false);}
   }
   return (
@@ -2033,7 +2045,7 @@ function Counter({
               <button
                 className={quantity ? "selected" : ""}
                 key={item.id}
-                disabled={!queueReady||Boolean(pending)||counterSaving || quantity >= item.stockQty}
+                disabled={!queueReady||queueBlocked||counterSaving || quantity+queuedQuantity(queue,item.id) >= item.stockQty}
                 onClick={() => {
                   setCounterError("");
                   setBasket((items) => [...items, item]);
@@ -2064,7 +2076,7 @@ function Counter({
               {basket.length} item{basket.length === 1 ? "" : "s"}
             </h3>
           </div>
-          <button disabled={Boolean(pending)||counterSaving} onClick={() => setBasket([])}>Clear</button>
+          <button disabled={counterSaving} onClick={() => setBasket([])}>Clear</button>
         </div>
         <div className="basket-items">
           {basket.length ? (
@@ -2081,7 +2093,7 @@ function Counter({
                   <button
                     type="button"
                     aria-label={`Remove one ${item.name}`}
-                    disabled={Boolean(pending)||counterSaving} onClick={() => removeOne(item.id)}
+                    disabled={counterSaving} onClick={() => removeOne(item.id)}
                   >
                     −
                   </button>
@@ -2089,7 +2101,7 @@ function Counter({
                   <button
                     type="button"
                     aria-label={`Add one ${item.name}`}
-                    disabled={Boolean(pending)||counterSaving || item.quantity >= item.stockQty}
+                    disabled={queueBlocked||counterSaving || item.quantity+queuedQuantity(queue,item.id) >= item.stockQty}
                     onClick={() => {
                       setCounterError("");
                       setBasket((items) => [...items, item]);
@@ -2116,26 +2128,26 @@ function Counter({
         <div className="payment-choice" aria-label="Payment method">
           <button
             className={paymentMode === "cash" ? "active" : ""}
-            disabled={Boolean(pending)||counterSaving} onClick={() => setPaymentMode("cash")}
+            disabled={counterSaving} onClick={() => setPaymentMode("cash")}
           >
             <Banknote /> Cash
           </button>
           <button
             className={paymentMode === "online" ? "active" : ""}
-            disabled={Boolean(pending)||counterSaving} onClick={() => setPaymentMode("online")}
+            disabled={queue.length>0||counterSaving} onClick={() => setPaymentMode("online")}
           >
             <Smartphone /> Online
           </button>
         </div>
-        {pending&&<div className="counter-error" role="status"><strong>Pending checkout · {money(pending.total)}</strong><p>{pending.itemCount} items · {pending.paymentMode} · {pending.requestId.slice(0,8)}</p><p>Not confirmed. Do not collect payment again. Retry after connecting; stock and prices are rechecked. If rejected, contact the owner before recording a new sale.</p></div>}
+        {pending&&<div className="counter-error" role="status"><strong>{queue.length} pending sale{queue.length===1?"":"s"} · {money(queue.reduce((n,p)=>n+p.total,0))}</strong><p>Not confirmed in the ledger. Do not collect again. Sync the first sale, then the next; price and stock are rechecked. Rejected entries require owner review.</p>{queue.map((p,i)=><p key={p.requestId}>{i+1}. {money(p.total)} · {p.paymentMode} · {p.requestId.slice(0,8)}</p>)}<button className="secondary" disabled={!queueReady||counterSaving} onClick={()=>void finish(true)}>Sync first pending sale</button></div>}
         {counterError ? <div className="counter-error" role="alert">{counterError}</div> : null}
         <button
           className="checkout-btn"
-          disabled={!queueReady||(!basket.length&&!pending)||counterSaving}
-          onClick={() => void finish()}
+          disabled={!queueReady||!basket.length||queueBlocked||counterSaving||(queue.length>0&&paymentMode!=="cash")}
+          onClick={() => {if(queue.length||!navigator.onLine){if(!window.confirm("Confirm cash received for this new sale. It will be saved locally, not confirmed in the ledger."))return;}void finish(false);}}
         >
           {counterSaving ? <RefreshCw size={18} className="spinning" /> : <Check size={19} />}
-          {counterSaving ? "Saving order…" : pending?"Retry pending checkout":"Complete order"}
+          {counterSaving ? "Saving order…" : queue.length?"Queue new cash sale":"Complete order"}
         </button>
       </aside>
     </div>
