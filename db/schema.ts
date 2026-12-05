@@ -132,6 +132,7 @@ export const ingredients = pgTable(
     unit: text("unit").notNull(),
     stockQty: integer("stock_qty").notNull().default(0),
     reorderAt: integer("reorder_at").notNull().default(0),
+    batchTracked: boolean("batch_tracked").notNull().default(false),
     unitCostPaise: integer("unit_cost_paise").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -385,3 +386,37 @@ export const dailyBusinessSummaries=pgTable("daily_business_summaries",{
  summary:jsonb("summary").$type<import("../lib/smart-business").DailySummary>().notNull(),
  generatedAt:timestamp("generated_at",{withTimezone:true}).notNull().defaultNow(),
 });
+
+export const ingredientBatches=pgTable("ingredient_batches",{
+ id:uuid("id").primaryKey(),ingredientId:uuid("ingredient_id").notNull().references(()=>ingredients.id,{onDelete:"restrict"}),
+ label:text("label").notNull(),receivedOn:date("received_on").notNull(),expiresOn:date("expires_on"),
+ receivedQty:integer("received_qty").notNull(),remainingQty:integer("remaining_qty").notNull(),
+ unitCostPaise:integer("unit_cost_paise").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("ingredient_batches_ingredient_idx").on(t.ingredientId),check("ingredient_batch_quantities",sql`${t.receivedQty}>0 and ${t.remainingQty}>=0 and ${t.remainingQty}<=${t.receivedQty} and ${t.unitCostPaise}>=0`)]);
+export const ingredientBatchEvents=pgTable("ingredient_batch_events",{
+ id:uuid("id").primaryKey().defaultRandom(),ingredientId:uuid("ingredient_id").notNull().references(()=>ingredients.id,{onDelete:"restrict"}),
+ batchId:uuid("batch_id").references(()=>ingredientBatches.id,{onDelete:"restrict"}),kind:text("kind").notNull(),
+ quantity:integer("quantity").notNull(),actorId:text("actor_id").notNull(),detail:jsonb("detail").notNull(),
+ createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("ingredient_batch_events_ingredient_idx").on(t.ingredientId)]);
+
+export const purchaseOrders=pgTable("purchase_orders",{
+ id:uuid("id").primaryKey(),supplier:text("supplier").notNull(),status:text("status").notNull().default("draft"),
+ expectedOn:date("expected_on"),note:text("note").notNull().default(""),createdBy:text("created_by").notNull(),
+ createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("purchase_orders_status_idx").on(t.status),check("po_status_valid",sql`${t.status} in ('draft','issued','partial','received','cancelled')`),check("po_supplier_valid",sql`length(trim(${t.supplier})) between 1 and 120`)]);
+export const purchaseOrderLines=pgTable("purchase_order_lines",{
+ id:uuid("id").primaryKey(),orderId:uuid("order_id").notNull().references(()=>purchaseOrders.id,{onDelete:"restrict"}),
+ ingredientId:uuid("ingredient_id").notNull().references(()=>ingredients.id,{onDelete:"restrict"}),
+ orderedQty:integer("ordered_qty").notNull(),receivedQty:integer("received_qty").notNull().default(0),estimatedCostPaise:integer("estimated_cost_paise").notNull(),
+},t=>[uniqueIndex("po_line_ingredient_unique").on(t.orderId,t.ingredientId),check("po_line_quantity_valid",sql`${t.orderedQty} between 1 and 1000000 and ${t.receivedQty} between 0 and ${t.orderedQty}`),check("po_line_cost_valid",sql`${t.estimatedCostPaise} between 0 and 2000000000`)]);
+export const purchaseOrderEvents=pgTable("purchase_order_events",{
+ id:uuid("id").primaryKey(),orderId:uuid("order_id").notNull().references(()=>purchaseOrders.id,{onDelete:"restrict"}),
+ kind:text("kind").notNull(),actorId:text("actor_id").notNull(),detail:jsonb("detail").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("purchase_order_events_order_idx").on(t.orderId)]);
+export const purchaseOrderReceipts=pgTable("purchase_order_receipts",{
+ id:uuid("id").primaryKey().references(()=>ingredientPurchases.id,{onDelete:"restrict"}),
+ lineId:uuid("line_id").notNull().references(()=>purchaseOrderLines.id,{onDelete:"restrict"}),
+ quantity:integer("quantity").notNull(),actualCostPaise:integer("actual_cost_paise").notNull(),
+ payableRegistered:boolean("payable_registered").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("purchase_order_receipts_line_idx").on(t.lineId),check("po_receipt_valid",sql`${t.quantity}>0 and ${t.actualCostPaise}>0`)]);

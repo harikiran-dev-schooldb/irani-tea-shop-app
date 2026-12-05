@@ -1,4 +1,4 @@
-import {eq} from "drizzle-orm";
+import {eq,sql} from "drizzle-orm";
 import {getDb} from "@/db";
 import {dailyBusinessSummaries,ingredients,menuItems} from "@/db/schema";
 import {businessDateKey} from "@/lib/monthly-report";
@@ -20,7 +20,7 @@ export async function archiveDailySummary(date:string){
 }
 export async function smartReport(date:string,asOf=businessDateKey(new Date())):Promise<SmartReport>{
  const db=getDb(),first=addDays(asOf,-28);
- const [raw,products,stock,summary,archives]=await Promise.all([db.execute(demandQuery(first,asOf)),db.select().from(menuItems).where(eq(menuItems.isAvailable,true)).orderBy(menuItems.name),db.select().from(ingredients).orderBy(ingredients.name),readDailySummary(date),db.select().from(dailyBusinessSummaries).where(eq(dailyBusinessSummaries.businessDate,date))]);
+ const [raw,products,stock,summary,archives]=await Promise.all([db.execute(demandQuery(first,asOf)),db.select().from(menuItems).where(eq(menuItems.isAvailable,true)).orderBy(menuItems.name),db.select({id:ingredients.id,name:ingredients.name,unit:ingredients.unit,reorderAt:ingredients.reorderAt,stockQty:sql<number>`case when ${ingredients.batchTracked} then coalesce((select sum(b.remaining_qty) from ingredient_batches b where b.ingredient_id=${ingredients.id} and (b.expires_on is null or b.expires_on>=${asOf}::date)),0)::int else ${ingredients.stockQty} end`}).from(ingredients).orderBy(ingredients.name),readDailySummary(date),db.select().from(dailyBusinessSummaries).where(eq(dailyBusinessSummaries.businessDate,date))]);
  const r=raw.rows[0];if(!r)throw Error("Missing demand report");
  const dayRows=rows(r.days),productRows=rows(r.products),usage=rows(r.usage);
  const series=(items:RawDay[],start?:string):DayValue[]=>start?dateSeries(start,asOf,items.map(x=>({date:x.date,value:n(x.value)}))):[];
