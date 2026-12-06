@@ -21,3 +21,6 @@ Paytm official Create QR and Transaction Status API documentation: https://www.p
 
 ## Release
 Migration 0017 adds provider intent and daily delivery history plus a guarded checkout trigger; no existing financial data changes. Fresh CI and isolated DB test required. Take snapshot and migrate before auto-deploying main. Keep provider flags off, verify owner configuration and authenticated browser, manually test staging before authorizing production. No automatic branch provisioning or paid provider activation.
+
+### Owner manual test
+Owner decision centre includes a WhatsApp daily reports panel, actual latest completed archived-day preview (amounts already in rupees), masked configured recipient, status and last 30 attempts. The POST route requires a Clerk owner bearer session, explicit latest-date confirmation, and Vercel production environment; configured consent and activation remain mandatory. The manual action shares the cron sender and per-business-date claim; no duplicate test/cron send or automatic retry even after failure. Provider acceptance is not delivery confirmation. No new schema migration. Cron secret remains server-only. No message sent during CI or preview testing.
