@@ -5,6 +5,8 @@ import { useAuth } from "@clerk/nextjs";
 import { useSignIn } from "@clerk/nextjs/legacy";
 import { BarChart3, Check, LoaderCircle, MessageCircle, Package, Phone, ShieldCheck, ShoppingBag } from "lucide-react";
 import Image from "next/image";
+import SessionLoading from "@/components/SessionLoading";
+import {authScreen} from "@/lib/auth-screen";
 
 type Step = "phone" | "code" | "accounts";
 type Account = { id: string; name?: string; role?: string };
@@ -36,6 +38,7 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
   const [challengeId, setChallengeId] = useState("");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activating, setActivating] = useState(false);
   const [error, setError] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
 
@@ -48,7 +51,9 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
     return () => window.clearInterval(timer);
   }, [resendSeconds]);
 
-  if (authLoaded && isSignedIn) return children;
+  const screen = authScreen(authLoaded, isSignedIn, signInLoaded, activating);
+  if (screen === "workspace") return children;
+  if (screen === "loading") return <SessionLoading activating={activating}/>;
 
   async function activateTicket(ticket: string) {
     if (!signInLoaded || !signIn || !setActive) {
@@ -60,7 +65,9 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
     if (attempt.status !== "complete" || !attempt.createdSessionId) {
       throw new Error("Clerk could not create your session.");
     }
-    await setActive({ session: attempt.createdSessionId });
+    setActivating(true);
+    try { await setActive({ session: attempt.createdSessionId }); }
+    catch (error) { setActivating(false); throw error; }
   }
 
   async function sendCode(event?: FormEvent) {
