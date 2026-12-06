@@ -8,6 +8,7 @@ import "./business.css";
 import "./pwa.css";
 import "./schooldb-workspace.css";
 import "./charcoal-workspace.css";
+import "./ui-upgrade.css";
 
 export const metadata: Metadata = {
   applicationName: "Irani Tea",
