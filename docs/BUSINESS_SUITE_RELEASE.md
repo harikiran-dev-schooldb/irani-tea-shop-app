@@ -21,3 +21,6 @@ Paytm official Create QR and Transaction Status API documentation: https://www.p
 
 ## Release
 Migration 0017 adds provider intent and daily delivery history plus a guarded checkout trigger; no existing financial data changes. Fresh CI and isolated DB test required. Take snapshot and migrate before auto-deploying main. Keep provider flags off, verify owner configuration and authenticated browser, manually test staging before authorizing production. No automatic branch provisioning or paid provider activation.
+
+### Manual owner report test
+From Owner decision centre → Daily briefing & WhatsApp, choose Send yesterday’s WhatsApp report now. Requires an authenticated Clerk owner bearer session and explicit confirmation; no cron secret is exposed. Sends only yesterday’s complete business date using the existing archived snapshot and configured recipient. The same daily attempt claim prevents duplicates with cron. Failed or uncertain attempts still require manual review. This is a real report, not a synthetic test. The protected cron URL continues returning 401 without its bearer header.
