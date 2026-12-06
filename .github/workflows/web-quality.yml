@@ -71,7 +71,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Monthly reporting tests
-        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs tests/accounting.test.mjs tests/loyalty.test.mjs tests/smart-business.test.mjs tests/batch-inventory.test.mjs tests/purchase-orders.test.mjs tests/reconciliation.test.mjs tests/owner-suite.test.mjs tests/offline-queue.test.mjs tests/paytm.test.mjs tests/theme-contrast.test.mjs tests/whatsapp-config.test.mjs tests/whatsapp-report-control.test.mjs tests/auth-screen.test.mjs
+        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs tests/accounting.test.mjs tests/loyalty.test.mjs tests/smart-business.test.mjs tests/batch-inventory.test.mjs tests/purchase-orders.test.mjs tests/reconciliation.test.mjs tests/owner-suite.test.mjs tests/offline-queue.test.mjs tests/paytm.test.mjs tests/theme-contrast.test.mjs tests/whatsapp-config.test.mjs tests/whatsapp-report-control.test.mjs tests/auth-screen.test.mjs tests/shop-navigation.test.mjs
       - name: Finance migration and concurrency integration test
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/irani_test
