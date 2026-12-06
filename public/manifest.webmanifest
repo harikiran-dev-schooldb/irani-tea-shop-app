@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f5f7fb",
-  "theme_color": "#4f46e5",
+  "theme_color": "#2b0c03",
   "categories": [
     "business",
     "finance",
@@ -15,16 +15,22 @@
   ],
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icons/irani-premium-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/irani-premium-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/irani-premium-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "id": "/",
@@ -36,7 +42,7 @@
       "url": "/?view=storefront",
       "icons": [
         {
-          "src": "/icons/icon-192.png",
+          "src": "/icons/irani-premium-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -49,7 +55,7 @@
       "url": "/?view=inventory",
       "icons": [
         {
-          "src": "/icons/icon-192.png",
+          "src": "/icons/irani-premium-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -62,7 +68,7 @@
       "url": "/?view=profit",
       "icons": [
         {
-          "src": "/icons/icon-192.png",
+          "src": "/icons/irani-premium-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }

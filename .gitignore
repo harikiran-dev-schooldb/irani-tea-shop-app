@@ -61,3 +61,6 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# Generated from the checked-in premium PWA artwork.
+/public/icons/irani-premium-*.png

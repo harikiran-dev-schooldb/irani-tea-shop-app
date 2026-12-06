@@ -21,9 +21,9 @@ export const metadata: Metadata = {
     title: "Irani Tea",
   },
   icons: {
-    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/icons/irani-premium-32.png", sizes: "32x32", type: "image/png" }, { url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",
-    apple: "/icons/icon-192.png",
+    apple: "/icons/irani-premium-180.png",
   },
 };
 
