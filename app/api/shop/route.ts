@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { randomUUID, createHash } from "node:crypto";
 import { checkoutIntent, checkoutFingerprint } from "@/lib/pos-checkout";
 import { completeOnlineOrderQuery, assertOnlineOrderLink } from "@/lib/online-completion";
+import { after } from "next/server";
+import { sendOrderNotice } from "@/lib/online-notifications";
 
 import { getDb } from "@/db";
 import {
@@ -279,6 +281,10 @@ export async function POST(request: Request) {
       try { await db.batch([
         db.insert(orders).values({ id: orderId, customer, itemCount, total, createdAt,...(online?{status:"completed" as const}:{}) }),
         ...(online?[db.execute(completeOnlineOrderQuery(online.id,online.status,orderId)),db.execute(assertOnlineOrderLink(online.id,orderId)),db.insert(staffAudit).values({actorId:authorization.userId,action:"online-order-complete",targetId:online.id})]:[]),
+        ...(online?.loyaltyCode?[db.execute(sql`insert into loyalty_claims(order_id,member_id,points,actor_id)
+          select ${orderId}::uuid,m.id,${total}::integer/10,${authorization.userId} from loyalty_members m
+          where m.code=${online.loyaltyCode} and m.active and ${total}::integer>=10
+          on conflict(order_id) do nothing`)]:[]),
         ...(authorization.role==="cashier"?[db.insert(staffAudit).values({actorId:authorization.userId,action:"counter-order",targetId:orderId})]:[]),
         db.insert(transactions).values({
           type: "sale", category: online?"Online orders":"Orders", amount: total,
@@ -330,6 +336,7 @@ export async function POST(request: Request) {
         // competing duplicate batch rolls back its sale and stock changes.
         const replay=await acknowledge();if(replay)return replay;throw error;
       }
+      if(online)after(()=>sendOrderNotice({phone:online.phone,orderId:online.id,status:"completed",total:online.total}));
       if(intent){const replay=await acknowledge();if(replay)return replay;throw new Error("Checkout saved but confirmation unavailable. Retry the same request.");}
       createdOrderId = orderId;
     } else if (kind === "order-status") {

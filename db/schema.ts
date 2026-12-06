@@ -366,12 +366,43 @@ export const onlineOrders = pgTable("online_orders", {
   subtotal: integer("subtotal").notNull(),
   deliveryFee: integer("delivery_fee").notNull().default(0),
   total: integer("total").notNull(),
+  scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+  estimatedReadyAt: timestamp("estimated_ready_at", { withTimezone: true }),
+  paymentMethod: text("payment_method").notNull().default("cash"),
+  loyaltyCode: text("loyalty_code"),
   posOrderId: uuid("pos_order_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("online_orders_created_idx").on(table.createdAt),
-  uniqueIndex("online_orders_active_phone_idx").on(table.phone).where(sql`status in ('pending','accepted','preparing','ready','out_for_delivery')`),
+  uniqueIndex("online_orders_active_phone_idx").on(table.phone).where(sql`status in ('awaiting_payment','pending','accepted','preparing','ready','out_for_delivery')`),
+]);
+
+type OnlineWindow = { start: string; end: string };
+export const onlineShopSettings = pgTable("online_shop_settings", {
+  id: text("id").primaryKey().default("primary"),
+  acceptingOrders: boolean("accepting_orders").notNull().default(true),
+  deliveryEnabled: boolean("delivery_enabled").notNull().default(false),
+  prepMinutes: integer("prep_minutes").notNull().default(20),
+  windows: jsonb("windows").$type<OnlineWindow[]>().notNull().default(sql`'[{"start":"04:30","end":"11:00"},{"start":"15:00","end":"20:00"}]'::jsonb`),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [check("online_prep_minutes_valid", sql`${table.prepMinutes} between 5 and 180`)]);
+
+export const onlinePaymentIntents = pgTable("online_payment_intents", {
+  orderId: uuid("order_id").primaryKey().references(() => onlineOrders.id, { onDelete: "restrict" }),
+  merchantId: text("merchant_id").notNull(),
+  mode: text("mode").notNull(),
+  providerOrderId: text("provider_order_id").notNull(),
+  state: text("state").notNull().default("creating"),
+  qrImage: text("qr_image"),
+  txnId: text("txn_id"),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("online_payment_provider_unique").on(table.providerOrderId),
+  uniqueIndex("online_payment_txn_unique").on(table.merchantId, table.txnId).where(sql`${table.txnId} is not null`),
+  check("online_payment_mode_valid", sql`${table.mode} in ('staging','production')`),
+  check("online_payment_state_valid", sql`${table.state} in ('creating','ready','verified','review','failed')`),
 ]);
 
 export const onlineRateLimits = pgTable("online_rate_limits", {
