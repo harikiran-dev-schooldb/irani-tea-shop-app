@@ -202,3 +202,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
 @media print { body * { visibility: hidden !important; }.receipt-modal, .receipt-modal * { visibility: visible !important; }.receipt-modal { position: fixed; inset: 0; width: 100%; box-shadow: none; border: 0; }.receipt-close, .receipt-actions { display: none !important; } }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Single-provider staff sign-in. */
+.auth-google-only { display:grid; gap:14px; }
+.auth-google-button { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:52px; padding:12px 16px; border:1px solid #cbb395; border-radius:12px; color:#39241a; background:#fff; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+.auth-google-button:hover:not(:disabled) { background:#fff8ee; border-color:#b48b54; }
+.auth-google-button:focus-visible { outline:3px solid #b48b54; outline-offset:3px; }
+.auth-google-button:disabled { opacity:.7; cursor:wait; }
+.auth-google-button svg { flex:none; }
