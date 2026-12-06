@@ -10,6 +10,7 @@ Up to 20 local cash sales, explicit enqueue and first-in-first-out manual sync u
 Manual user-controlled draft from latest archived summary. Optional automatic delivery only after configured recipient consent and approved template:
 - SHOP_WHATSAPP_REPORTS_ENABLED=true; SHOP_WHATSAPP_OWNER_CONSENT=true
 - WHATSAPP_GRAPH_VERSION (supported explicit version, e.g. v27.0), WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN (sensitive), WHATSAPP_OWNER_RECIPIENT (international digits, sensitive), WHATSAPP_DAILY_TEMPLATE, WHATSAPP_TEMPLATE_LANGUAGE.
+- Existing Meta naming is supported: META_WA_TOKEN aliases WHATSAPP_ACCESS_TOKEN; META_PHONE_NUMBER_ID aliases WHATSAPP_PHONE_NUMBER_ID. Conflicting nonempty alias values disable sending. META_WABA_ID is useful for template administration, but is not required for the messages endpoint. No automatic template creation or activation.
 - Template body parameters in order: business date, gross sales INR, refunds INR, net sales INR, recorded operating expenses INR. Use one approved template and one verified opted-in owner recipient per deployment. Costs/provider rules may apply. No recipient inferred from login or chat. Never log credentials or raw response. Cron archives first, atomically claims one send attempt per date. Accepted means provider accepted, not delivered/read. Failed, unknown, or interrupted attempts require review; no automatic retry that might duplicate disclosure. Disabled by default.
 
 ## 17: multi-branch isolation foundation
