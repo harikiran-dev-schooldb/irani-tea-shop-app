@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { SignIn, useAuth } from "@clerk/nextjs";
 import { useSignIn } from "@clerk/nextjs/legacy";
 import {
   ArrowRight,
@@ -31,7 +31,12 @@ type VerifyResponse = {
 
 async function readResponse(response: Response): Promise<VerifyResponse> {
   const result = (await response.json().catch(() => ({}))) as VerifyResponse;
-  if (!response.ok) throw new Error(result.error || "Could not complete sign in.");
+  if (!response.ok) {
+    if (response.status === 404 && result.error === "School not found.") {
+      throw new Error("WhatsApp sign-in is unavailable because the linked SchoolDB workspace no longer exists. Use direct account sign-in instead.");
+    }
+    throw new Error(result.error || "Could not complete sign in.");
+  }
   return result;
 }
 
@@ -44,6 +49,7 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const { isLoaded: signInLoaded, signIn, setActive } = useSignIn();
   const [step, setStep] = useState<Step>("phone");
+  const [loginMethod, setLoginMethod] = useState<"clerk" | "whatsapp">("clerk");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [challengeId, setChallengeId] = useState("");
@@ -167,6 +173,11 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
     }
   }
 
+  function switchLoginMethod(method: "clerk" | "whatsapp") {
+    changeNumber();
+    setLoginMethod(method);
+  }
+
   function changeNumber() {
     setStep("phone");
     setOtp("");
@@ -222,16 +233,28 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
         <div className="auth-heading">
           <span><ShieldCheck size={19} /></span>
           <div>
-            <p>{step === "phone" ? "Secure staff sign in" : "Identity verification"}</p>
+            <p>{loginMethod === "clerk" || step === "phone" ? "Secure staff sign in" : "Identity verification"}</p>
             <h2>
-              {step === "phone" && "Welcome back"}
-              {step === "code" && "Check your WhatsApp"}
-              {step === "accounts" && "Choose your workspace"}
+              {(loginMethod === "clerk" || step === "phone") && "Welcome back"}
+              {loginMethod === "whatsapp" && step === "code" && "Check your WhatsApp"}
+              {loginMethod === "whatsapp" && step === "accounts" && "Choose your workspace"}
             </h2>
-            <p className="premium-auth-description">{step === "phone" ? "Use your registered mobile number to open the shop workspace." : step === "code" ? "Enter the 6-digit code sent to your registered number." : "Select the Irani Tea account you want to open."}</p>
+            <p className="premium-auth-description">{loginMethod === "clerk" ? "Sign in with your existing authorized account. SchoolDB school membership is not required for the configured owner email." : step === "phone" ? "Use your registered mobile number to open the shop workspace." : step === "code" ? "Enter the 6-digit code sent to your registered number." : "Select the Irani Tea account you want to open."}</p>
           </div>
         </div>
 
+        {loginMethod === "clerk" ? (
+          <div className="auth-direct-signin">
+            <SignIn routing="hash" forceRedirectUrl="/" />
+            <div className="auth-links">
+              <button type="button" onClick={() => switchLoginMethod("whatsapp")}>Use WhatsApp sign-in instead</button>
+            </div>
+          </div>
+        ) : (
+          <>
+          <div className="auth-links">
+            <button type="button" disabled={loading} onClick={() => switchLoginMethod("clerk")}>Use direct account sign-in</button>
+          </div>
         {step === "phone" ? (
           <form onSubmit={sendCode} className="auth-form">
             <label htmlFor="phone">Mobile number</label>
@@ -318,6 +341,8 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
             <div className="auth-links"><button type="button" onClick={changeNumber}>Use another number</button></div>
           </div>
         ) : null}
+          </>
+        )}
           <div className="premium-auth-trust">
             <span><ShieldCheck size={15} /> Secure access</span>
             <i aria-hidden="true" />
