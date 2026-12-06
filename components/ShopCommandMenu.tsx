@@ -3,24 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
   Coffee,
-  LayoutDashboard,
-  Package,
-  BarChart3,
-  CalendarDays,
   Plus,
-  ReceiptIndianRupee,
   Search,
-  ShoppingBag,
-  Store,
-  WalletCards,
-  UserRound,
   X,
 } from "lucide-react";
+import { shopNavigation, type ShopView } from "@/lib/shop-navigation";
 import type { MenuItem } from "@/lib/shop-data";
 
-type View = "dashboard" | "orders" | "menu" | "cashflow" | "expenses" | "storefront" | "inventory" | "batches" | "purchase-orders" | "reconciliation" | "owner-suite" | "paytm" | "profit" | "monthly" | "analytics" | "smart" | "finance" | "staff" | "refunds" | "accounting" | "loyalty" | "online";
+type View = ShopView;
 
 type Props = {
   open: boolean;
@@ -32,30 +23,7 @@ type Props = {
   onNewOrder: () => void;
 };
 
-const destinations = [
-  { id: "dashboard", label: "Dashboard", description: "Sales overview and quick actions", icon: LayoutDashboard },
-  { id: "orders", label: "Orders", description: "Track and manage counter orders", icon: ShoppingBag },
-  { id: "menu", label: "Menu", description: "Prices, availability and stock", icon: BookOpen },
-  { id: "cashflow", label: "Sales report", description: "Cash, UPI and daily closing", icon: WalletCards },
-  { id: "monthly", label: "Monthly report", description: "Month-wise sales, expenses, net balance and CSV export", icon: CalendarDays },
-  { id: "analytics", label: "Business analytics", description: "Annual performance, peak hours, product rankings, stock forecast", icon: BarChart3 },
-  { id: "smart", label: "Smart intelligence", description: "Seven-day demand, stock alerts and daily summaries", icon: BarChart3 },
-  { id: "finance", label: "Owner finance", description: "Capital movements, supplier invoices and payments", icon: WalletCards },
-  { id: "staff", label: "Staff management", description: "Profiles, attendance, shifts, salary and advances", icon: UserRound },
-  { id: "refunds", label: "Refunds", description: "Find protected receipts and record full refunds", icon: ReceiptIndianRupee },
-  { id: "accounting", label: "Integrated accounting", description: "Consolidated cash flow and exact owner cash closing", icon: WalletCards },
-  { id: "loyalty", label: "Customer loyalty", description: "Anonymous membership, purchases and rewards", icon: UserRound },
-  { id: "online", label: "Online orders", description: "Customer QR, pickup and delivery request inbox", icon: ShoppingBag },
-  { id: "expenses", label: "Expenses", description: "Review shop spending", icon: ReceiptIndianRupee },
-  { id: "storefront", label: "Counter", description: "Point of sale and checkout", icon: Store },
-  { id: "inventory", label: "Inventory", description: "Ingredients, recipes, purchases and wastage", icon: Package },
-  { id: "batches", label: "Batch inventory", description: "Expiry tracking, batch purchases and disposal", icon: Package },
-  { id: "purchase-orders", label: "Purchase orders", description: "Supplier orders, incoming stock and partial receipts", icon: Package },
-  { id: "reconciliation", label: "Bank & UPI reconciliation", description: "Import credits, review payment matches and daily discrepancies", icon: BarChart3 },
-  { id: "owner-suite", label: "Owner decision centre", description: "Break-even, menu pricing, alerts and branch directory", icon: BarChart3 },
-  { id: "paytm", label: "Paytm QR pilot", description: "Gated dynamic QR and signed payment checks", icon: BarChart3 },
-  { id: "profit", label: "Profit reports", description: "All-time profit, costs and CSV exports", icon: BarChart3 },
-] as const;
+const destinations = shopNavigation;
 
 export default function ShopCommandMenu({
   open,
@@ -112,7 +80,7 @@ export default function ShopCommandMenu({
                   onNavigate(id);
                   onClose();
                 }}>
-                  <span className="command-result-icon"><Icon size={19} /></span>
+                  <span className="command-result-icon"><Icon size={19} strokeWidth={1.8} aria-hidden="true" /></span>
                   <span><strong>{label}</strong><small>{description}</small></span>
                   <ArrowRight size={16} className="command-result-arrow" />
                 </button>

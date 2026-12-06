@@ -5,7 +5,6 @@ import { useAuth, useClerk, useUser } from "@clerk/nextjs";
 import {
   Banknote,
   BarChart3,
-  BookOpen,
   CalendarDays,
   Check,
   ChevronRight,
@@ -62,6 +61,7 @@ import RefundHub from "@/components/RefundHub";
 import AccountingHub from "@/components/AccountingHub";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
+import { shopNavigation, type ShopView } from "@/lib/shop-navigation";
 import { canUseView } from "@/lib/shop-permissions";
 import { readCheckoutQueue, appendCheckout, queuedQuantity, MAX_PENDING_CHECKOUTS, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
@@ -83,29 +83,7 @@ type ReceiptData = {
   items: { name: string; quantity: number; price: number }[];
 };
 
-type View =
-  | "dashboard"
-  | "orders"
-  | "menu"
-  | "cashflow"
-  | "expenses"
-  | "storefront"
-  | "inventory"
-  | "batches"
-  | "purchase-orders"
-  | "reconciliation"
-  | "owner-suite"
-  | "paytm"
-  | "profit"
-  | "monthly"
-  | "analytics"
-  | "smart"
-  | "finance"
-  | "staff"
-  | "refunds"
-  | "accounting"
-  | "loyalty"
-  | "online";
+type View = ShopView;
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -121,30 +99,7 @@ class ShopRequestError extends Error {
   }
 }
 
-const nav: { id: View; label: string; icon: typeof Store }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "orders", label: "Orders", icon: ShoppingBag },
-  { id: "menu", label: "Menu", icon: BookOpen },
-  { id: "cashflow", label: "Sales report", icon: WalletCards },
-  { id: "monthly", label: "Monthly report", icon: CalendarDays },
-  { id: "analytics", label: "Business analytics", icon: BarChart3 },
-  { id: "smart", label: "Smart intelligence", icon: BarChart3 },
-  { id: "finance", label: "Owner finance", icon: WalletCards },
-  { id: "staff", label: "Staff management", icon: UserRound },
-  { id: "refunds", label: "Refunds", icon: ReceiptIndianRupee },
-  { id: "accounting", label: "Integrated accounting", icon: WalletCards },
-  { id: "loyalty", label: "Customer loyalty", icon: UserRound },
-  { id: "online", label: "Online orders", icon: ShoppingBag },
-  { id: "expenses", label: "Expenses", icon: ReceiptIndianRupee },
-  { id: "storefront", label: "Counter", icon: Store },
-  { id: "inventory", label: "Inventory", icon: Package },
-  { id: "batches", label: "Batch inventory", icon: Package },
-  { id: "purchase-orders", label: "Purchase orders", icon: Package },
-  { id: "reconciliation", label: "Bank & UPI reconciliation", icon: BarChart3 },
-  { id: "owner-suite", label: "Owner decision centre", icon: BarChart3 },
-  { id: "paytm", label: "Paytm QR pilot", icon: Smartphone },
-  { id: "profit", label: "Profit reports", icon: BarChart3 },
-];
+const nav = shopNavigation;
 
 const money = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 const todayLabel = new Intl.DateTimeFormat("en-IN", {
@@ -669,7 +624,7 @@ function ShopManager() {
                 setMobileNavOpen(false);
               }}
             >
-              <Icon size={19} />
+              <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
               <span>{label}</span>
               {id === "orders" && activeOrders.length > 0 ? (
                 <b>{activeOrders.length}</b>
