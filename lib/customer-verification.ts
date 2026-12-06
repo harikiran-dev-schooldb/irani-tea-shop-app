@@ -1,10 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
+import { customerOtpWhatsAppConfig } from "@/lib/whatsapp-config";
+
+const OTP_WINDOW_SECONDS=300;
 export function otpConfigured() {
-  return /^AC[a-f0-9]{32}$/i.test(process.env.TWILIO_ACCOUNT_SID??"") &&
-    /^VA[a-f0-9]{32}$/i.test(process.env.TWILIO_VERIFY_SERVICE_SID??"") &&
-    Boolean(process.env.TWILIO_AUTH_TOKEN?.trim()) &&
+  return Boolean(customerOtpWhatsAppConfig(process.env)) &&
     (process.env.ONLINE_OTP_SIGNING_SECRET?.length??0)>=32;
 }
 function signature(value:string) {
@@ -36,13 +37,35 @@ export async function throttle(phone:string,action:"send"|"check"){
   if(action==="send"&&!await hit("phone:cooldown:"+key,60,1))return false;
   return hit("phone:"+action+":"+key,3600,action==="send"?3:8);
 }
-export async function verifyProvider(phone:string,code?:string){
-  const account=process.env.TWILIO_ACCOUNT_SID!,token=process.env.TWILIO_AUTH_TOKEN!,service=process.env.TWILIO_VERIFY_SERVICE_SID!;
-  const response=await fetch("https://verify.twilio.com/v2/Services/"+service+"/"+(code?"VerificationCheck":"Verifications"),{
-    method:"POST",headers:{Authorization:"Basic "+Buffer.from(account+":"+token).toString("base64"),"Content-Type":"application/x-www-form-urlencoded"},
-    body:new URLSearchParams(code?{To:"+91"+phone,Code:code}:{To:"+91"+phone,Channel:"sms"}),
-    cache:"no-store",signal:AbortSignal.timeout(10000),
+
+function otpCode(phone:string,id:string,bucket:number){
+  const digest=Buffer.from(signature("otp:"+phone+":"+id+":"+bucket),"hex");
+  return (digest.readUInt32BE(0)%1_000_000).toString().padStart(6,"0");
+}
+function sameCode(a:string,b:string){
+  return a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+}
+export function validOtp(phone:string,id:string,code:string,now=Date.now()){
+  if(!otpConfigured()||!/^\d{6}$/.test(code))return false;
+  const bucket=Math.floor(now/1000/OTP_WINDOW_SECONDS);
+  return sameCode(code,otpCode(phone,id,bucket))||sameCode(code,otpCode(phone,id,bucket-1));
+}
+export async function sendOtp(phone:string,id:string){
+  const config=customerOtpWhatsAppConfig(process.env);
+  if(!config)return false;
+  const bucket=Math.floor(Date.now()/1000/OTP_WINDOW_SECONDS),code=otpCode(phone,id,bucket);
+  const response=await fetch("https://graph.facebook.com/"+config.version+"/"+config.phoneId+"/messages",{
+    method:"POST",
+    headers:{Authorization:"Bearer "+config.token,"Content-Type":"application/json"},
+    body:JSON.stringify({
+      messaging_product:"whatsapp",recipient_type:"individual",to:"91"+phone,type:"template",
+      template:{name:config.template,language:{code:config.language},components:[
+        {type:"body",parameters:[{type:"text",text:code}]},
+        {type:"button",sub_type:"url",index:"0",parameters:[{type:"text",text:code}]},
+      ]},
+    }),
+    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000),
   });
-  const data=await response.json() as {status?:string};
-  return response.ok && data.status===(code?"approved":"pending");
+  const data=await response.json() as {messages?:{id?:string}[]};
+  return response.ok&&typeof data.messages?.[0]?.id==="string";
 }
