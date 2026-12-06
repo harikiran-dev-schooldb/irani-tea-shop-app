@@ -36,8 +36,9 @@ export async function PATCH(request: Request) {
     const p=z.object({id:z.string().uuid(),status:z.string().max(30),estimateMinutes:z.number().int().min(5).max(180).optional()}).parse(raw);
     const [row]=await db.select().from(onlineOrders).where(eq(onlineOrders.id,p.id));
     if(!row || !transitions[row.status]?.includes(p.status) || (p.status==="out_for_delivery" && row.fulfillment!=="delivery")) return reply({error:"Invalid order transition."},409);
+    if(row.status==="awaiting_payment"&&p.status==="pending")return reply({error:"UPI payment must be confirmed by the payment provider."},409);
     if(p.status==="cancelled"&&row.paymentMethod==="upi"&&row.status!=="awaiting_payment")return reply({error:"A verified UPI order requires the owner refund workflow before cancellation."},409);
-    const estimatedReadyAt=p.status==="accepted"?new Date(Date.now()+(p.estimateMinutes??(await readOnlineSettings()).prepMinutes)*60000):row.estimatedReadyAt;
+    const estimatedReadyAt=p.status==="accepted"?new Date(Math.max(Date.now()+(p.estimateMinutes??(await readOnlineSettings()).prepMinutes)*60000,row.scheduledFor?.getTime()??0)):row.estimatedReadyAt;
     const [updated]=await db.update(onlineOrders).set({status:p.status,estimatedReadyAt,updatedAt:new Date()}).where(and(eq(onlineOrders.id,p.id),eq(onlineOrders.status,row.status))).returning({id:onlineOrders.id});
     if(updated)after(()=>sendOrderNotice({phone:row.phone,orderId:row.id,status:p.status,total:row.total}));
     return updated?reply({ok:true}):reply({error:"Order changed. Refresh."},409);
