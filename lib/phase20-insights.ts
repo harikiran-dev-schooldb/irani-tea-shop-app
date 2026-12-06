@@ -9,7 +9,7 @@ export function ownerInsights(report:SmartReport, expenses:DayValue[]){
  const expenseForecast=forecastDemand(expenses,report.asOf,7);
  const expenseTotal=total(expenseForecast.days);
  const salesTotal=total(outlook.days.slice(0,7));
- const baseline=expenses.slice(-14);
+ const baseline=expenses.slice(0,-1).slice(-14);
  const average=baseline.length?sum(baseline)/baseline.length:0;
- return {tomorrow:outlook.days[1]?.estimate??null,sevenDay:salesTotal,thirtyDay:total(outlook.days),wape:outlook.wape,change,expenseTotal,operatingCashProxy:salesTotal===null||expenseTotal===null?null:salesTotal-expenseTotal,expenseAlert:baseline.length>=7&&average>0&&report.summary.expenses>average*2,stock:[...report.ingredients,...report.products].filter(x=>x.plan.status!=="ok").map(x=>({name:x.name,quantity:x.plan.suggested,unit:"unit" in x?x.unit:"pcs"})),cashDifference:report.summary.posClosingDifference};
+ return {tomorrow:outlook.days[1]?.estimate??null,sevenDay:salesTotal,thirtyDay:total(outlook.days),wape:outlook.wape,change,expenseTotal,operatingCashProxy:salesTotal===null||expenseTotal===null?null:salesTotal-expenseTotal,forecastDays:outlook.days,expenseAlert:baseline.length>=7&&average>0&&report.summary.expenses>average*2,stock:[...report.ingredients,...report.products].filter(x=>x.plan.status!=="ok").map(x=>({name:x.name,quantity:x.plan.suggested,unit:"unit" in x?x.unit:"pcs"})),cashDifference:report.summary.posClosingDifference};
 }
