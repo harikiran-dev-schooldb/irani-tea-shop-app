@@ -1,4 +1,4 @@
-import { createClerkClient } from "@clerk/backend";
+import { createClerkClient, type User } from "@clerk/backend";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -31,6 +31,31 @@ function allowedSchoolDbSlugs() {
 }
 
 const SCHOOL_ADMIN_ROLES = new Set(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
+
+
+// Resolve the same shop permissions before issuing a ticket and on every API request.
+export async function resolveExistingShopUserRole(user: User): Promise<ShopRole | null> {
+    const userId = user.id;
+    const permittedByEmail = user.emailAddresses.some((entry) =>
+      entry.verification?.status === "verified" && allowedEmails().has(entry.emailAddress.toLowerCase()),
+    );
+    const metadata = user.publicMetadata;
+    const schoolSlug = typeof metadata.schoolSlug === "string" ? metadata.schoolSlug : "";
+    const role = typeof metadata.role === "string" ? metadata.role : "";
+    const permittedBySchoolDb =
+      allowedSchoolDbSlugs().has(schoolSlug.toLowerCase()) &&
+      SCHOOL_ADMIN_ROLES.has(role);
+    const legacyAllowed = permittedByEmail || permittedBySchoolDb;
+    const ownerIds = new Set((process.env.SHOP_OWNER_USER_IDS ?? "").split(",").map(value=>value.trim()).filter(Boolean));
+    const ownerEmails = new Set((process.env.SHOP_OWNER_EMAILS ?? "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean));
+    const explicitOwner = ownerIds.has(userId) || user.emailAddresses.some(entry=>entry.verification?.status==="verified" && ownerEmails.has(entry.emailAddress.toLowerCase()));
+    const staffEnabled = process.env.SHOP_STAFF_ACCESS_ENABLED === "true";
+    let staff: {role:string;active:boolean}|undefined;
+    if(staffEnabled && !(legacyAllowed&&explicitOwner)){
+      [staff]=await getDb().select({role:staffProfiles.role,active:staffProfiles.active}).from(staffProfiles).where(eq(staffProfiles.clerkUserId,userId)).limit(1);
+    }
+    return resolveShopRole({legacyAllowed,explicitOwner,staffEnabled,staff});
+}
 
 export async function authorizeShopRequest(
   request: Request,
@@ -76,30 +101,7 @@ export async function authorizeShopRequest(
 
     const { userId } = requestState.toAuth();
     const user = await clerk.users.getUser(userId);
-    const permittedByEmail = user.emailAddresses.some((entry) =>
-      allowedEmails().has(entry.emailAddress.toLowerCase()),
-    );
-    const metadata = user.publicMetadata;
-    const schoolSlug = typeof metadata.schoolSlug === "string" ? metadata.schoolSlug : "";
-    const role = typeof metadata.role === "string" ? metadata.role : "";
-    const permittedBySchoolDb =
-      allowedSchoolDbSlugs().has(schoolSlug.toLowerCase()) &&
-      SCHOOL_ADMIN_ROLES.has(role);
-    const legacyAllowed = permittedByEmail || permittedBySchoolDb;
-    const ownerIds = new Set((process.env.SHOP_OWNER_USER_IDS ?? "").split(",").map(value=>value.trim()).filter(Boolean));
-    const ownerEmails = new Set((process.env.SHOP_OWNER_EMAILS ?? "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean));
-    const explicitOwner = ownerIds.has(userId) || user.emailAddresses.some(entry=>entry.verification?.status==="verified" && ownerEmails.has(entry.emailAddress.toLowerCase()));
-    const staffEnabled = process.env.SHOP_STAFF_ACCESS_ENABLED === "true";
-    let staff: {role:string;active:boolean}|undefined;
-    if(staffEnabled && !(legacyAllowed&&explicitOwner)){
-      try{
-        [staff]=await getDb().select({role:staffProfiles.role,active:staffProfiles.active}).from(staffProfiles).where(eq(staffProfiles.clerkUserId,userId)).limit(1);
-      }catch(error){
-        console.error("Staff authorization unavailable",error);
-        return NextResponse.json({error:"Staff authorization is unavailable."},{status:503});
-      }
-    }
-    const shopRole=resolveShopRole({legacyAllowed,explicitOwner,staffEnabled,staff});
+    const shopRole=await resolveExistingShopUserRole(user);
     if(!shopRole)return NextResponse.json({error:"This account is not authorised for the shop."},{status:403});
     return {source:"clerk",userId,isOwner:shopRole==="owner",role:shopRole};
   } catch (error) {
