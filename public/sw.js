@@ -1,5 +1,5 @@
 /* Irani Tea PWA — authenticated data is never cached by the service worker. */
-const STATIC_CACHE = "irani-tea-static-v10";
+const STATIC_CACHE = "irani-tea-static-v11";
 const STATIC = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -45,7 +45,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(async () =>
+      fetch(request, { cache: "no-store" }).catch(async () =>
         (await caches.match("/offline.html")) || Response.error()
       ),
     );

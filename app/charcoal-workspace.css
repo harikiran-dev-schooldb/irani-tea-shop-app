@@ -182,3 +182,24 @@
   }
   @media(prefers-reduced-motion:reduce) { .app-shell * { scroll-behavior: auto; transition: none; } }
 }
+
+/* Shared initial authentication screen for web and installed PWA. */
+.session-loading { padding: max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom)); background: #faf7f2; color: #30251c; min-height: 100dvh; }
+.session-loading .session-loading-card { width: min(100%,400px); display: grid; justify-items: center; gap: 14px; text-align: center; padding: 28px 18px; }
+.session-loading .session-loading-card img { border-radius: 18px; box-shadow: none; }
+.session-loading .session-loading-brand { margin: 0; font-size: 12px; font-weight: 750; letter-spacing: .18em; color: #805520; }
+.session-loading h1 { font-size: clamp(22px,5vw,28px); margin: 0; line-height: 1.25; letter-spacing: -.035em; }
+.session-loading .session-loading-card p:not(.session-loading-brand) { margin: 0; color: #685d51; line-height: 1.6; font-size: 14px; }
+.session-loading .session-loading-status { display: flex; gap: 9px; align-items: center; justify-content: center; color: #805520; font-size: 14px; font-weight: 600; }
+.session-loading .session-loading-status svg { flex-shrink: 0; }
+.session-loading small { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: #685d51; font-size: 12px; }
+.session-loading .session-retry { display: inline-flex; align-items: center; gap: 8px; background: #805520; color: #fff; border: 0; padding: 12px 18px; border-radius: 9px; font-weight: 650; cursor: pointer; }
+.session-loading .session-retry:focus-visible { outline: 2px solid #805520; outline-offset: 4px; }
+@media(prefers-color-scheme:dark) {
+ .session-loading { background: #101214; color: #f2f4f7; color-scheme: dark; }
+ .session-loading .session-loading-brand,.session-loading .session-loading-status { color: #eac28a; }
+ .session-loading .session-loading-card p:not(.session-loading-brand),.session-loading small { color: #b4bdc9; }
+ .session-loading .session-retry { background: #eac28a; color: #20170d; }
+ .session-loading .session-retry:focus-visible { outline-color: #eac28a; }
+}
+@media(prefers-reduced-motion:reduce) { .session-loading .spinning { animation: none; } }
