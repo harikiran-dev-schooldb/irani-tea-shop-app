@@ -12,10 +12,7 @@ Requires Node.js 22.13 or newer.
 4. Apply the schema with `npm run db:migrate`.
 5. Start the app with `npm run dev`.
 
-The web manager uses the SchoolDB WhatsApp OTP flow. Production
-Clerk keys for `schooldb.co.in` only work on that domain and its subdomains, so
-attach the Vercel deployment to a subdomain such as `tea.schooldb.co.in`. Use
-Clerk development keys in `.env.local` when testing the web login on localhost.
+Staff authentication uses direct Google OAuth and short-lived Clerk sign-in tickets for existing authorized shop accounts. Production Google sign-in is restricted to `https://tea.schooldb.co.in`. Configure `SHOP_GOOGLE_CLIENT_ID`, `SHOP_GOOGLE_CLIENT_SECRET`, and the authorized Google redirect URI `https://tea.schooldb.co.in/api/auth/google/callback`, together with the production Clerk credentials. The web/PWA is the sole maintained application; no native mobile build is required.
 
 The menu seeds itself with the standard Irani Tea items the first time the empty database is opened.
 
@@ -37,7 +34,7 @@ Counter checkout now verifies prices, stock and item counts server-side. The ord
 
 ## Web and PWA only
 
-The app includes an install manifest, maskable 192px and 512px icons, iOS web-app metadata, safe-area-aware mobile navigation, and a service worker. The installed PWA requires online authorization. An already-open counter can keep one pending cash order for manual retry; fresh offline launches show a reconnect page.
+The app includes an install manifest, standard 192px and 512px icons, iOS web-app metadata, safe-area-aware mobile navigation, and a service worker. The installed PWA requires online authorization. An already-open counter can keep one pending cash order for manual retry; fresh offline launches show a reconnect page.
 
 ## PWA update and privacy model
 
@@ -45,4 +42,4 @@ The standalone PWA now exposes **Counter**, **Inventory**, and **Profit reports*
 
 The service worker caches only public static assets and the generic offline page. It **never caches authenticated API responses, financial reports, session pages, or shop HTML**. The app stores only the menu cache and, when needed, a single account-scoped pending checkout with a retry ID. It does not restore private financial snapshots after an authorization failure. Pending checkout is not a confirmed sale; reconnect and retry the same request. Other financial writes require a connection.
 
-On Android, open the website in Chrome and use Install app or Add to Home screen. On supported desktop browsers, use the install option in the address bar or menu. On iPhone open the site in Safari, tap Share, and choose Add to Home Screen. Fresh offline launches show a privacy-safe reconnect page instead of reusing another staff member's authenticated page.
+On supported desktop browsers, use the install option in the address bar or menu. On iPhone open the site in Safari, tap Share, and choose Add to Home Screen. Fresh offline launches show a privacy-safe reconnect page instead of reusing another staff member's authenticated page.
