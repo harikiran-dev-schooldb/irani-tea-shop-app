@@ -52,6 +52,9 @@ export default defineConfig(async ({ command }) => {
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
   return {
+    ssr: {
+      external: ["@vercel/speed-insights"],
+    },
     server: {
       host: "0.0.0.0",
       ...(managedLinux

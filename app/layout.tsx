@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import ClerkAppProvider from "@/components/ClerkAppProvider";
 import "./globals.css";
 import "./premium.css";
@@ -40,6 +41,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <ClerkAppProvider>{children}</ClerkAppProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
