@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 
 import ClerkAppProvider from "@/components/ClerkAppProvider";
 import "./globals.css";
@@ -40,6 +41,8 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <ClerkAppProvider>{children}</ClerkAppProvider>
+        <Script id="vercel-speed-insights" strategy="afterInteractive">{`window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };`}</Script>
+        <Script src="/_vercel/speed-insights/script.js" strategy="afterInteractive" />
       </body>
     </html>
   );
