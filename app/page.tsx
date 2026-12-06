@@ -54,6 +54,7 @@ import BatchInventoryHub from "@/components/BatchInventoryHub";
 import PurchaseOrdersHub from "@/components/PurchaseOrdersHub";
 import ReconciliationHub from "@/components/ReconciliationHub";
 import OwnerSuite from "@/components/OwnerSuite";
+import Phase20Hub from "@/components/Phase20Hub";
 import PaytmPilot from "@/components/PaytmPilot";
 import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
@@ -803,7 +804,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "purchase-orders" ? <PurchaseOrdersHub/> : null}
         {!loading && data.accessRole && view === "reconciliation" ? <ReconciliationHub/> : null}
-        {!loading && data.accessRole && view === "owner-suite" ? <OwnerSuite/> : null}
+        {!loading && data.accessRole && view === "owner-suite" ? <><OwnerSuite/><Phase20Hub/></> : null}
         {!loading && data.accessRole && view === "paytm" ? <PaytmPilot/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
