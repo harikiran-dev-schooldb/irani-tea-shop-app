@@ -239,20 +239,20 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
               {loginMethod === "whatsapp" && step === "code" && "Check your WhatsApp"}
               {loginMethod === "whatsapp" && step === "accounts" && "Choose your workspace"}
             </h2>
-            <p className="premium-auth-description">{loginMethod === "clerk" ? "Sign in with your existing authorized account. SchoolDB school membership is not required for the configured owner email." : step === "phone" ? "Use your registered mobile number to open the shop workspace." : step === "code" ? "Enter the 6-digit code sent to your registered number." : "Select the Irani Tea account you want to open."}</p>
+            <p className="premium-auth-description">{loginMethod === "clerk" ? "Sign in with your existing authorized account. Use your registered shop email." : step === "phone" ? "Use your registered mobile number to open the shop workspace." : step === "code" ? "Enter the 6-digit code sent to your registered number." : "Select the Irani Tea account you want to open."}</p>
           </div>
         </div>
 
         {loginMethod === "clerk" ? (
           <div className="auth-direct-signin">
-            <SignIn routing="hash" forceRedirectUrl="/" />
+            <SignIn routing="hash" forceRedirectUrl="/" appearance={{ elements: { rootBox: { width: "100%" }, cardBox: { width: "100%", maxWidth: "100%", boxShadow: "none" } } }} />
             <div className="auth-links">
               <button type="button" onClick={() => switchLoginMethod("whatsapp")}>Use WhatsApp sign-in instead</button>
             </div>
           </div>
         ) : (
           <>
-          <div className="auth-links">
+          <div className="auth-links auth-method-link">
             <button type="button" disabled={loading} onClick={() => switchLoginMethod("clerk")}>Use direct account sign-in</button>
           </div>
         {step === "phone" ? (
