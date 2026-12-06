@@ -17,19 +17,29 @@ test("confirmed session opens workspace; confirmed signed-out state alone opens 
 
 import {readFileSync} from "node:fs";
 const source=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-test("staff login offers Google only and never forwards a school OTP",()=>{
+import {authoritativeGoogleEmail,uniqueExistingGoogleAccount} from "../lib/shop-google-policy.ts";
+test("Google identity must be verified and authoritative",()=>{
+ assert.equal(authoritativeGoogleEmail({email:"USER@GMAIL.COM",email_verified:true}),"user@gmail.com");
+ assert.equal(authoritativeGoogleEmail({email:"user@example.com",email_verified:true,hd:"example.com"}),"user@example.com");
+ assert.equal(authoritativeGoogleEmail({email:"user@gmail.com",email_verified:false}),null);
+ assert.equal(authoritativeGoogleEmail({email:"user@example.com",email_verified:true}),null);
+});
+test("only a unique existing Clerk account with a verified matching email may sign in",()=>{
+ const verified={emailAddresses:[{emailAddress:"user@gmail.com",verification:{status:"verified"}}]};
+ const unverified={emailAddresses:[{emailAddress:"user@gmail.com",verification:{status:"unverified"}}]};
+ assert.equal(uniqueExistingGoogleAccount([verified],"user@gmail.com"),verified);
+ assert.equal(uniqueExistingGoogleAccount([unverified],"user@gmail.com"),null);
+ assert.equal(uniqueExistingGoogleAccount([verified,verified],"user@gmail.com"),null);
+});
+test("staff login uses direct Google OAuth, not SchoolDB OTP or Clerk social connection",()=>{
  const gate=source("components/WhatsAppAuthGate.tsx");
- assert.match(gate,/strategy: "oauth_google"/);
- assert.match(gate,/Continue with Google/);
- assert.doesNotMatch(gate,/email_code|phone_code|sendCode|verifyCode|\/api\/auth\/whatsapp/);
- for(const endpoint of ["send","verify"]){
-  const route=source("app/api/auth/whatsapp/"+endpoint+"/route.ts");
-  assert.match(route,/status: 410/);
-  assert.doesNotMatch(route,/forwardSchoolDbAuth/);
- }
- const callback=source("app/sso-callback/page.tsx");
- assert.match(callback,/transferable=\{false\}/);
- assert.match(callback,/firstFactorUrl="\/login-unavailable"/);
- assert.match(callback,/secondFactorUrl="\/login-unavailable"/);
+ assert.match(gate,/\/api\/auth\/google\/start/);
+ assert.doesNotMatch(gate,/authenticateWithRedirect|email_code|phone_code|sendCode|verifyCode/);
+ for(const endpoint of ["send","verify"])assert.match(source("app/api/auth/whatsapp/"+endpoint+"/route.ts"),/status: 410/);
+ const callback=source("app/api/auth/google/callback/route.ts");
+ assert.match(callback,/uniqueExistingGoogleAccount/);
+ assert.match(callback,/resolveExistingShopUserRole/);
+ assert.doesNotMatch(callback,/createUser\(/);
+ assert.match(source("app/sso-callback/page.tsx"),/strategy:"ticket"/);
  assert.match(source("app/api/online/verify/route.ts"),/validOtp/);
 });
