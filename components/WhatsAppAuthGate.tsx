@@ -66,8 +66,14 @@ export default function WhatsAppAuthGate({ children }: { children: ReactNode }) 
       throw new Error("Clerk could not create your session.");
     }
     setActivating(true);
-    try { await setActive({ session: attempt.createdSessionId }); }
-    catch (error) { setActivating(false); throw error; }
+    try {
+      await setActive({ session: attempt.createdSessionId });
+      // Do not retain an old OTP challenge or activation state for a later sign-out.
+      changeNumber();
+      setPhone("");
+    } finally {
+      setActivating(false);
+    }
   }
 
   async function sendCode(event?: FormEvent) {
