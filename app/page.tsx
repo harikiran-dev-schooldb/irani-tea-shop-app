@@ -752,6 +752,9 @@ function ShopManager() {
                   }}>
                     <LayoutDashboard size={17} /> Dashboard
                   </button>
+                  <button type="button" role="menuitem" disabled={refreshing} onClick={() => {setProfileOpen(false);void refreshData();}}>
+                    <RefreshCw size={17} /> Refresh shop data
+                  </button>
                   <button type="button" role="menuitem" disabled={signingOut} onClick={() => void handleSignOut()}>
                     <LogOut size={17} /> {signingOut ? "Signing out…" : "Sign out"}
                   </button>
