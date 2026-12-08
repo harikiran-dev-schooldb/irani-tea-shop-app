@@ -556,3 +556,5 @@
 .app-shell .operations-centre .receipt-lines-grid .secondary{min-height:44px}
 @media(max-width:650px){.app-shell .operations-centre .receipt-lines-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app-shell .operations-centre .receipt-lines-grid label:first-child{grid-column:1/-1}}
 }
+
+@media screen and (min-width:1050px){.app-shell .operations-centre .receipt-lines-grid{grid-template-columns:minmax(130px,2fr) repeat(3,minmax(90px,1fr)) auto;}}
