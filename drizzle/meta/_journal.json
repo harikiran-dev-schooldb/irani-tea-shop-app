@@ -134,6 +134,13 @@
       "when": 1796568000000,
       "tag": "0018_online_ordering_suite",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796606000000,
+      "tag": "0019_customer_mobile_accounts",
+      "breakpoints": true
     }
   ]
 }

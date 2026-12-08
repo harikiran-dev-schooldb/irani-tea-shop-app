@@ -355,8 +355,51 @@ export const loyaltyRewards=pgTable("loyalty_rewards",{
 },t=>[index("loyalty_rewards_member_idx").on(t.memberId),check("loyalty_reward_points_valid",sql`${t.points}=10`)]);
 
 type OnlineLine = { id: string; name: string; quantity: number; unitPrice: number };
+export const customerAccounts = pgTable("customer_accounts", {
+  id: uuid("id").primaryKey(),
+  phone: text("phone").notNull(),
+  name: text("name").notNull().default(""),
+  address: text("address").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("customer_accounts_phone_unique").on(table.phone),
+  check("customer_accounts_phone_valid", sql`${table.phone} ~ '^[6-9][0-9]{9}$'`),
+]);
+
+export const customerSessions = pgTable("customer_sessions", {
+  id: uuid("id").primaryKey(),
+  accountId: uuid("account_id").notNull().references(() => customerAccounts.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("customer_sessions_token_unique").on(table.tokenHash),
+  index("customer_sessions_account_idx").on(table.accountId),
+  index("customer_sessions_expiry_idx").on(table.expiresAt),
+]);
+
+export const customerOtpChallenges = pgTable("customer_otp_challenges", {
+  id: uuid("id").primaryKey(),
+  phone: text("phone").notNull(),
+  purpose: text("purpose").notNull(),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("customer_otp_phone_idx").on(table.phone),
+  index("customer_otp_expiry_idx").on(table.expiresAt),
+  check("customer_otp_purpose_valid", sql`${table.purpose} in ('checkout','signin')`),
+  check("customer_otp_attempts_valid", sql`${table.attempts} between 0 and 5`),
+]);
+
 export const onlineOrders = pgTable("online_orders", {
   id: uuid("id").primaryKey(),
+  customerAccountId: uuid("customer_account_id").references(() => customerAccounts.id, { onDelete: "set null" }),
   customer: text("customer").notNull(),
   phone: text("phone").notNull(),
   address: text("address").notNull().default(""),
@@ -375,6 +418,7 @@ export const onlineOrders = pgTable("online_orders", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("online_orders_created_idx").on(table.createdAt),
+  index("online_orders_customer_idx").on(table.customerAccountId, table.createdAt),
   uniqueIndex("online_orders_active_phone_idx").on(table.phone).where(sql`status in ('awaiting_payment','pending','accepted','preparing','ready','out_for_delivery')`),
 ]);
 
