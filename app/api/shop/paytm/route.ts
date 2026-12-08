@@ -60,7 +60,11 @@ export async function POST(request:Request){
  const result=verifyPaymentBody(body,{mid:c.mid,orderId:payment.providerOrderId,amountRupees:payment.amountRupees});
  // Only signed exact successful responses permit financial completion. Failure or no-record may be ambiguous; preserve for review.
  if(result.status==="verified"){
- await db.update(paytmCheckoutIntents).set({state:c.mode==="staging"?"test-verified":"verified",txnId:result.txnId,qrImage:null,checkedAt:new Date()}).where(and(eq(paytmCheckoutIntents.id,payment.id),ne(paytmCheckoutIntents.state,"completed")));
+ await db.batch([
+ db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${payment.merchantId+":"+result.txnId},0))`),
+ db.execute(sql`select 1/(case when not exists(select 1 from online_payment_intents where merchant_id=${payment.merchantId} and txn_id=${result.txnId}) then 1 else 0 end)`),
+ db.update(paytmCheckoutIntents).set({state:c.mode==="staging"?"test-verified":"verified",txnId:result.txnId,qrImage:null,checkedAt:new Date()}).where(and(eq(paytmCheckoutIntents.id,payment.id),ne(paytmCheckoutIntents.state,"completed"))),
+ ]);
  }else if(result.status==="review"){await db.update(paytmCheckoutIntents).set({state:"review",qrImage:null}).where(and(eq(paytmCheckoutIntents.id,payment.id),ne(paytmCheckoutIntents.state,"completed")));}
  const [saved]=await db.select().from(paytmCheckoutIntents).where(eq(paytmCheckoutIntents.id,payment.id));
  return NextResponse.json({payment:dto(saved)},{headers});

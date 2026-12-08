@@ -22,7 +22,7 @@ export async function GET(request:Request){
  union all select 'inventory','Low usable stock',count(*)::int from ingredients i where (case when i.batch_tracked then coalesce((select sum(remaining_qty) from ingredient_batches b where b.ingredient_id=i.id and (expires_on is null or expires_on>=${today}::date)),0) else i.stock_qty end)<=i.reorder_at
  union all select 'batches','Expired or expiring in 3 days',count(*)::int from ingredient_batches where remaining_qty>0 and expires_on<=${today}::date+3
  union all select 'menu','Products low on stock',count(*)::int from menu_items where is_available and stock_qty<=low_stock_threshold
- union all select 'profit','Menu items missing recipe costs',count(*)::int from menu_items m where not exists(select 1 from recipe_ingredients r where r.menu_item_id=m.id) or exists(select 1 from recipe_ingredients r join ingredients i on i.id=r.ingredient_id where r.menu_item_id=m.id and i.unit_cost_paise<=0)
+ union all select 'profit','Menu items missing recipe costs',count(*)::int from menu_items m where not exists(select 1 from recipe_ingredients r where r.menu_item_id=m.id) or exists(select 1 from recipe_ingredients r join ingredients i on i.id=r.ingredient_id where r.menu_item_id=m.id and (i.unit_cost_paise<=0 or i.batch_tracked))
  `),
  db.execute(sql`
  with recipe as (select m.id,m.name,m.price::bigint*100 as price,count(r.id)::int as lines,count(r.id) filter(where i.unit_cost_paise<=0 or i.batch_tracked)::int as unknown,coalesce(sum(r.quantity::bigint*i.unit_cost_paise),0) as cost from menu_items m left join recipe_ingredients r on r.menu_item_id=m.id left join ingredients i on i.id=r.ingredient_id group by m.id),

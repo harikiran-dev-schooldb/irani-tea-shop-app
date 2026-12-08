@@ -289,6 +289,7 @@ function ShopManager() {
   const [reportMonth, setReportMonth] = useState(() => monthKey(new Date()));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [operationsTab,setOperationsTab]=useState<"stock"|"alerts">("alerts");
   const [groupOverrides, setGroupOverrides] = useState<{view:View;expanded:Record<string,boolean>}>({view:"dashboard",expanded:{}});
   const currentGroup = navigationGroupFor(view);
   function groupExpanded(id:string){
@@ -704,7 +705,7 @@ function ShopManager() {
               </button>
             ) : null}
             <div className="workspace-toolbar-tools" aria-label="Workspace controls">
-            {canUseView(data.accessRole,"operations-centre")&&<button type="button" className="theme-button" aria-label="Open operations alerts" title="Operations alerts" onClick={()=>setView("operations-centre")}><BellRing size={18}/></button>}
+            {canUseView(data.accessRole,"operations-centre")&&<button type="button" className="theme-button" aria-label="Open operations alerts" title="Operations alerts" onClick={()=>{setOperationsTab("alerts");setView("operations-centre");}}><BellRing size={18}/></button>}
             <button
               className="theme-button"
               type="button"
@@ -794,7 +795,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "purchase-orders" ? <PurchaseOrdersHub/> : null}
         {!loading && data.accessRole && view === "reconciliation" ? <ReconciliationHub/> : null}
-        {!loading && data.accessRole && view === "operations-centre" ? <OperationsCentre owner={data.accessRole==="owner"} onNavigate={setView} onSaved={refreshData}/> : null}
+        {!loading && data.accessRole && view === "operations-centre" ? <OperationsCentre key={operationsTab} initialTab={operationsTab} owner={data.accessRole==="owner"} onNavigate={setView} onSaved={refreshData}/> : null}
         {!loading && data.accessRole && view === "owner-suite" ? <><OwnerSuite/><Phase20Hub/></> : null}
         {!loading && data.accessRole && view === "paytm" ? <PaytmPilot/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
@@ -847,7 +848,7 @@ function ShopManager() {
             reportDate={selectedDate}
             setReportDate={setSelectedDate}
             open={() => setModal("expense")}
-            stockPurchase={()=>setView("operations-centre")}
+            stockPurchase={()=>{setOperationsTab("stock");setView("operations-centre");}}
             edit={setEditTarget}
             remove={(id) => removeRecord("transaction", id)}
           />
@@ -990,7 +991,7 @@ function Dashboard({
     {
       label: "Cash balance",
       value: balance,
-      detail: "Month cash sales minus expenses",
+      detail: "Month cash sales minus cash expenses",
       icon: IndianRupee,
       tone: "gold",
     },

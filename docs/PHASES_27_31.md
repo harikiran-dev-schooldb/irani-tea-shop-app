@@ -1,0 +1,10 @@
+
+# Operations upgrade deployment runbook
+1. Run web quality checks including a fresh PostgreSQL migration and stock receipt tests.
+2. Verify Neon production branch, database and current journal (migration 0019). Back up/check point-in-time recovery; test migration 0020 on an isolated branch. Apply the exact migration with the Drizzle migrator using the production connection, never preview credentials. The migration adds receipt/cost structures and a guard on linked expenses. Apply before serving the new build.
+3. Deploy only after schema validation. GET /api/health must return 200 and {"ok":true}; confirm GitHub and Vercel commit match. The public endpoint exposes a boolean only. Owner Operations centre reports migration and provider configuration, not secrets.
+4. Smoke test signed-in roles, read-only receipt list, alert counts and product margins. Real stock purchases, OTP, notifications and Paytm transactions require a controlled test with owner approval. Never make a real purchase just to verify the app.
+5. Roll back application if needed; the additive database structures may remain. Do not drop receipt records or reverse stock automatically. Linked receipt correction/return requires a separately approved compensating workflow.
+6. Restore verification: inspect Neon recovery retention and run a separate isolated restore drill; record result, recovery point and business data checks. Health checks alone do not certify a recoverable backup.
+7. Provider readiness: Paytm mode and signed checks do not establish merchant approval, Soundbox entitlement or successful payment. No new automatic charges or QR generation in the review centre. Existing reconciliation remains owner-controlled.
+8. Limitations: whole-rupee transaction totals; per-line paise input; non-batch paid purchases only; attachment up to 500 KB private in Neon; historical product contribution for new known-cost non-batch recipe lines only; existing ingredient average unit costs remain rounded to paise. Legacy duplicate stock expense entries are not retroactively reclassified.

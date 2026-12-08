@@ -19,8 +19,8 @@ export async function checkOnlinePayment(order:Order,payment:Payment){
  try{
   const body=await paytmRequest(provider,"/v3/order/status",{mid:provider.mid,orderId:payment.providerOrderId});
   const result=verifyPaymentBody(body,{mid:payment.merchantId,orderId:payment.providerOrderId,amountRupees:order.total});
-  if(result.status==="pending")return {payment:onlinePaymentDto(claimed),orderStatus:order.status,status:200};
-  if(result.status==="review"){
+  if(result.status==="pending"&&(body.resultInfo as {resultStatus?:unknown}|undefined)?.resultStatus!=="TXN_FAILURE")return {payment:onlinePaymentDto(claimed),orderStatus:order.status,status:200};
+  if(result.status==="review"||result.status==="pending"){
    await db.update(onlinePaymentIntents).set({state:"review",qrImage:null}).where(and(eq(onlinePaymentIntents.orderId,order.id),eq(onlinePaymentIntents.checkedAt,claim),eq(onlinePaymentIntents.state,claimed.state)));
    return {error:"Payment needs owner review. Do not pay again.",status:409};
   }
