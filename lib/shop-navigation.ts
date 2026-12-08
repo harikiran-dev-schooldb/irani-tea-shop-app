@@ -26,3 +26,17 @@ export const shopNavigation = [
   { id: "profit", label: "Profit reports", description: "All-time profit, costs and CSV exports", icon: TrendingUp },
 ] as const;
 export type ShopView = (typeof shopNavigation)[number]["id"];
+
+// Shared categories keep every destination discoverable and support the page breadcrumb.
+export const shopNavigationGroups = [
+  { id: "operations", label: "Daily operations", ids: ["dashboard", "storefront", "orders", "online", "menu"] },
+  { id: "reports", label: "Reports & insights", ids: ["cashflow", "monthly", "analytics", "smart", "profit"] },
+  { id: "finance", label: "Finance & payments", ids: ["expenses", "accounting", "finance", "reconciliation", "refunds", "paytm"] },
+  { id: "inventory", label: "Stock & purchasing", ids: ["inventory", "batches", "purchase-orders"] },
+  { id: "people", label: "People & customers", ids: ["staff", "loyalty"] },
+  { id: "management", label: "Business management", ids: ["owner-suite"] },
+] as const satisfies readonly {id:string;label:string;ids:readonly ShopView[]}[];
+
+export function navigationGroupFor(view:ShopView) {
+ return shopNavigationGroups.find(group=>(group.ids as readonly ShopView[]).includes(view));
+}
