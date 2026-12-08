@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {shopNavigation} from "../lib/shop-navigation.ts";
+import {shopNavigation,shopNavigationGroups,navigationGroupFor} from "../lib/shop-navigation.ts";
 import {canUseView} from "../lib/shop-permissions.ts";
 test("all 22 navigation modules use distinct icon components",()=>{assert.equal(shopNavigation.length,22);assert.equal(new Set(shopNavigation.map(x=>x.id)).size,22);assert.equal(new Set(shopNavigation.map(x=>x.icon)).size,22);for(const x of shopNavigation)assert.ok(x.icon);});
 test("shared navigation preserves owner-only destinations and cashier scope",()=>{assert.deepEqual(shopNavigation.filter(x=>canUseView("cashier",x.id)).map(x=>x.id),["storefront"]);assert.equal(shopNavigation.filter(x=>canUseView("owner",x.id)).length,22);assert.equal(shopNavigation.filter(x=>canUseView("manager",x.id)).length,14);});
@@ -16,4 +16,24 @@ test("sidebar footer is removed and account actions stay in the header",()=>{
  assert.match(header,/handleSignOut\(\)/);
  assert.match(header,/ownerName/);
  assert.match(header,/ownerRole/);
+});
+
+test("navigation categories cover all destinations once and resolve breadcrumbs",()=>{
+ const ids=shopNavigationGroups.flatMap(group=>[...group.ids]);
+ assert.equal(ids.length,shopNavigation.length);
+ assert.equal(new Set(ids).size,ids.length);
+ assert.deepEqual([...ids].sort(),shopNavigation.map(item=>item.id).sort());
+ for(const role of ["owner","manager","cashier"]){
+   assert.deepEqual(ids.filter(id=>canUseView(role,id)).sort(),shopNavigation.filter(item=>canUseView(role,item.id)).map(item=>item.id).sort());
+ }
+ for(const id of ids)assert.ok(navigationGroupFor(id)?.ids.includes(id));
+});
+test("group controls and command search remain connected to existing navigation",()=>{
+ const page=readFileSync(new URL("../app/page.tsx",import.meta.url),"utf8");
+ assert.match(page,/shopNavigationGroups\.map/);
+ assert.match(page,/aria-expanded=\{expanded\}/);
+ assert.match(page,/aria-controls=\{"nav-group-"\+group\.id\}/);
+ assert.match(page,/onClick=\{\(\)=>toggleGroup\(group\.id\)\}/);
+ assert.match(page,/currentGroup\?\.label/);
+ assert.match(page,/setSearchOpen\(true\)/);
 });

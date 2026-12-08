@@ -62,7 +62,7 @@ import RefundHub from "@/components/RefundHub";
 import AccountingHub from "@/components/AccountingHub";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
-import { shopNavigation, type ShopView } from "@/lib/shop-navigation";
+import { shopNavigation, shopNavigationGroups, navigationGroupFor, type ShopView } from "@/lib/shop-navigation";
 import { canUseView } from "@/lib/shop-permissions";
 import { readCheckoutQueue, appendCheckout, queuedQuantity, MAX_PENDING_CHECKOUTS, type PendingCheckout } from "@/lib/pos-checkout";
 import type {
@@ -287,6 +287,15 @@ function ShopManager() {
   const [reportMonth, setReportMonth] = useState(() => monthKey(new Date()));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [groupOverrides, setGroupOverrides] = useState<{view:View;expanded:Record<string,boolean>}>({view:"dashboard",expanded:{}});
+  const currentGroup = navigationGroupFor(view);
+  function groupExpanded(id:string){
+    return (groupOverrides.view===view?groupOverrides.expanded[id]:undefined) ?? (id==="operations"||id===currentGroup?.id);
+  }
+  function toggleGroup(id:string){
+    const expanded=!groupExpanded(id);
+    setGroupOverrides(previous=>({view,expanded:{...(previous.view===view?previous.expanded:{}),[id]:expanded}}));
+  }
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -575,6 +584,7 @@ function ShopManager() {
       ) : null}
       <aside id="workspace-navigation" className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`}>
         <button type="button" className="mobile-nav-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X size={20}/><span>Close menu</span></button>
+        <div className="workspace-brand-row">
         <div className="shop-brand">
           <span className="brand-cup">
             <Image
@@ -587,7 +597,7 @@ function ShopManager() {
           </span>
           <div>
             <strong>Irani Tea</strong>
-            <small>Shop manager</small>
+            <small>Business workspace</small>
           </div>
         </div>
         <button
@@ -598,41 +608,35 @@ function ShopManager() {
           onClick={toggleSidebar}
         >
           {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-          <span>{sidebarCollapsed ? "Expand" : "Collapse"}</span>
         </button>
+        </div>
         <nav className="side-nav" aria-label="App navigation">
-          {[
-            { label: "Operations", ids: ["dashboard", "storefront", "orders", "menu", "online"] },
-            { label: "Business insights", ids: ["owner-suite", "smart", "analytics", "profit", "monthly"] },
-            { label: "Finance & payments", ids: ["cashflow", "accounting", "finance", "expenses", "reconciliation", "refunds", "paytm"] },
-            { label: "Stock & purchasing", ids: ["inventory", "batches", "purchase-orders"] },
-            { label: "People & customers", ids: ["staff", "loyalty"] },
-          ].map(group => {
+          {shopNavigationGroups.map(group => {
             const items = group.ids.flatMap(id => visibleNav.filter(item => item.id === id));
             if (!items.length) return null;
-            return <div className="premium-nav-group" key={group.label}>
-              <p className="premium-nav-label">{group.label}</p>
-              {items.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              title={label}
-              aria-label={label}
-              aria-current={view === id ? "page" : undefined}
-              className={view === id ? "active" : ""}
-              onClick={() => {
-                setView(id);
-                setMobileNavOpen(false);
-              }}
-            >
-              <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
-              <span>{label}</span>
-              {id === "orders" && activeOrders.length > 0 ? (
-                <b>{activeOrders.length}</b>
-              ) : null}
-            </button>
-          ))}
-            </div>;
+            const expanded=groupExpanded(group.id), current=group.id===currentGroup?.id;
+            return <section className="premium-nav-group" key={group.id} data-current={current} aria-label={group.label}>
+              <button type="button" className="workspace-group-toggle" aria-expanded={expanded} aria-controls={"nav-group-"+group.id} onClick={()=>toggleGroup(group.id)}>
+                <span>{group.label}</span><ChevronDown size={14} aria-hidden="true"/>
+              </button>
+              <div id={"nav-group-"+group.id} className="workspace-group-links" data-expanded={expanded}>
+                {items.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    aria-current={view === id ? "page" : undefined}
+                    className={view === id ? "active workspace-nav-link" : "workspace-nav-link"}
+                    onClick={() => { setView(id); setMobileNavOpen(false); }}
+                  >
+                    <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+                    <span>{label}</span>
+                    {id === "orders" && activeOrders.length > 0 ? <b>{activeOrders.length}</b> : null}
+                  </button>
+                ))}
+              </div>
+            </section>;
           })}
         </nav>
       </aside>
@@ -658,11 +662,23 @@ function ShopManager() {
               alt=""
             />
             <div>
-              <p>Irani Tea workspace <span className="header-date">· {todayLabel}</span></p>
+              <p className="workspace-breadcrumb"><span>Workspace</span><ChevronRight size={12} aria-hidden="true"/><span>{currentGroup?.label ?? "Operations"}</span></p>
               <h1>{nav.find((item) => item.id === view)?.label}</h1>
             </div>
           </div>
           <div className="top-actions">
+            <button
+              className="search-button"
+              type="button"
+              aria-label="Search workspace"
+              title="Search workspace (⌘K / Ctrl+K)"
+              onClick={() => setSearchOpen(true)}
+            >
+              <Search size={19} />
+              <span className="workspace-search-label">Search workspace</span><kbd className="search-shortcut">⌘ K</kbd>
+            </button>
+            <div className="workspace-toolbar-status">
+              <span className="workspace-date"><CalendarDays size={14} aria-hidden="true"/>{todayLabel}</span>
             <span className={`sync-state ${syncState}`} role="status" aria-label={loading ? "Connecting to shop" : syncState === "synced" ? "Data synced" : syncState === "offline" ? "Offline" : "Local cache"}>
               {syncState === "synced" ? (
                 <Cloud size={15} />
@@ -679,11 +695,13 @@ function ShopManager() {
                     : "Local cache"}
               </span>
             </span>
+            </div>
             {installPrompt ? (
               <button className="install-button" onClick={installApp}>
                 <Download size={17} /> Install app
               </button>
             ) : null}
+            <div className="workspace-toolbar-tools" aria-label="Workspace controls">
             <button
               className="theme-button"
               type="button"
@@ -702,16 +720,7 @@ function ShopManager() {
             >
               <RefreshCw className={refreshing ? "spinning" : ""} size={18} />
             </button>
-            <button
-              className="search-button"
-              type="button"
-              aria-label="Search workspace"
-              title="Search workspace (⌘K / Ctrl+K)"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Search size={19} />
-              <span className="search-shortcut">⌘ K</span>
-            </button>
+            </div>
             <button className="quick-order" type="button" aria-label="New order" disabled={!data.accessRole} onClick={() => data.accessRole==="cashier"?setView("storefront"):setModal("order")}>
               <Plus size={18} /> New order
             </button>
