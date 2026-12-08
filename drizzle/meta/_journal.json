@@ -148,6 +148,13 @@
       "when": 1796710000000,
       "tag": "0020_stock_expenses_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796721000000,
+      "tag": "0021_guided_business_setup",
+      "breakpoints": true
     }
   ]
 }
