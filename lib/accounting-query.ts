@@ -1,7 +1,7 @@
 import {sql} from "drizzle-orm";
 import type {AccountingKey} from "./accounting";
 const definitions=[
- ["cashSales","sale","cash"],["onlineSales","sale","online"],["cashExpenses","expense","cash"],["onlineExpenses","expense","online"],
+ ["cashSales","sale","cash"],["onlineSales","sale","online"],["cashExpenses","expense","cash"],["onlineExpenses","expense","online"],["cashStockPurchases","stock-purchase","cash"],["onlineStockPurchases","stock-purchase","online"],
  ["cashInvestments","investment","cash"],["onlineInvestments","investment","online"],["cashWithdrawals","withdrawal","cash"],["onlineWithdrawals","withdrawal","online"],
  ["cashSuppliers","supplier","cash"],["onlineSuppliers","supplier","online"],["cashSalaries","salary","cash"],["onlineSalaries","salary","online"],["cashAdvances","advance","cash"],["onlineAdvances","advance","online"],["cogs","cogs","noncash"],["wastage","wastage","noncash"],
 ] as const satisfies readonly (readonly [AccountingKey,string,string])[];
@@ -11,7 +11,7 @@ export function accountingDailyQuery(first:string,next:string){
  const cols=sql.join(definitions.map(([name,kind,mode])=>sql`coalesce(sum(amount) filter(where kind=${kind} and mode=${mode}),0)::bigint as ${sql.identifier(name)}`),sql`, `);
  return sql`
   with ledger as (
-   select (created_at at time zone 'Asia/Kolkata')::date as day,type::text as kind,case when payment_mode='online' then 'online' else 'cash' end as mode,amount::bigint*100 as amount from transactions
+   select (created_at at time zone 'Asia/Kolkata')::date as day,case when stock_receipt then 'stock-purchase' else type::text end as kind,case when payment_mode='online' then 'online' else 'cash' end as mode,amount::bigint*100 as amount from transactions
     where created_at>=${start}::timestamptz and created_at<${end}::timestamptz
    union all select business_date,kind,payment_mode,amount_paise::bigint from capital_movements where business_date>=${first}::date and business_date<${next}::date
    union all select business_date,'supplier',payment_mode,amount_paise::bigint from supplier_payments where business_date>=${first}::date and business_date<${next}::date
@@ -27,7 +27,7 @@ export function closeAccountingQuery(input:{date:string;next:string;openingPaise
  const {date,next,openingPaise,actualPaise,previewMovementPaise,actorId}=input;
  return sql`
  with daily as (${accountingDailyQuery(date,next)}), calculated as (
- select coalesce(sum("cashSales"-"cashExpenses"+"cashInvestments"-"cashWithdrawals"-"cashSuppliers"-"cashSalaries"-"cashAdvances"),0)::bigint as movement from daily
+ select coalesce(sum("cashSales"-"cashExpenses"-"cashStockPurchases"+"cashInvestments"-"cashWithdrawals"-"cashSuppliers"-"cashSalaries"-"cashAdvances"),0)::bigint as movement from daily
  ), saved as (
  insert into accounting_closings(business_date,opening_paise,cash_movement_paise,expected_paise,actual_paise,difference_paise,recorded_by,closed_at)
  select ${date}::date,${openingPaise}::bigint,movement,${openingPaise}::bigint+movement,${actualPaise}::bigint,${actualPaise}::bigint-${openingPaise}::bigint-movement,${actorId},now() from calculated where movement=${previewMovementPaise}::bigint

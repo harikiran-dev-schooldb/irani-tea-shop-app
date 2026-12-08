@@ -75,6 +75,7 @@ export const orderItems = pgTable(
     name: text("name").notNull(),
     quantity: integer("quantity").notNull(),
     unitPrice: integer("unit_price").notNull(),
+    recipeCostPaise: bigint("recipe_cost_paise", {mode:"number"}),
   },
   (table) => [index("order_items_order_id_idx").on(table.orderId)],
 );
@@ -84,6 +85,7 @@ export const transactions = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     type: transactionType("type").notNull(),
+    stockReceipt: boolean("stock_receipt").notNull().default(false),
     category: text("category").notNull(),
     amount: integer("amount").notNull(),
     note: text("note").notNull().default(""),
@@ -521,3 +523,11 @@ export const paytmCheckoutIntents=pgTable("paytm_checkout_intents",{
  amountRupees:integer("amount_rupees").notNull(),state:text("state").notNull().default("creating"),qrImage:text("qr_image"),txnId:text("txn_id"),
  checkedAt:timestamp("checked_at",{withTimezone:true}),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow()
 },t=>[uniqueIndex("paytm_provider_order_unique").on(t.providerOrderId),uniqueIndex("paytm_txn_unique").on(t.merchantId,t.txnId).where(sql`${t.txnId} is not null`),uniqueIndex("paytm_actor_open_unique").on(t.actorId).where(sql`${t.state} in ('creating','ready','verified','review')`),check("paytm_amount_valid",sql`${t.amountRupees}>0`),check("paytm_mode_valid",sql`${t.mode} in ('staging','production')`),check("paytm_state_valid",sql`${t.state} in ('creating','ready','verified','review','failed','completed','test-verified')`)]);
+
+export const stockExpenseReceipts=pgTable("stock_expense_receipts",{
+ id:uuid("id").primaryKey().references(()=>transactions.id,{onDelete:"restrict"}),
+ actorId:text("actor_id").notNull(),fingerprint:text("fingerprint").notNull(),
+ supplier:text("supplier").notNull(),invoiceReference:text("invoice_reference").notNull().default(""),
+ lines:jsonb("lines").notNull(),attachmentBase64:text("attachment_base64"),attachmentMime:text("attachment_mime"),
+ createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+},t=>[index("stock_expense_receipts_created_idx").on(t.createdAt)]);

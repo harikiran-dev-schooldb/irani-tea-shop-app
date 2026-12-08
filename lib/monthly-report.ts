@@ -27,16 +27,16 @@ export function scopeMonth(data: ShopData, month: string): ShopData {
 }
 
 export function monthlySummary(transactions: Transaction[]) {
-  let cash = 0, online = 0, expenses = 0, saleCount = 0;
+  let cash = 0, online = 0, expenses = 0, cashExpenses = 0, saleCount = 0;
   for (const transaction of transactions) {
-    if (transaction.type === "expense") expenses += transaction.amount;
+    if (transaction.type === "expense") {expenses += transaction.amount;if(transaction.paymentMode!=="online")cashExpenses+=transaction.amount;}
     else if (transaction.type === "sale") {
       if(transaction.amount>0)saleCount++;
       if (transaction.paymentMode === "online") online += transaction.amount;
       else cash += transaction.amount;
     }
   }
-  return { cash, online, sales: cash + online, expenses, cashBalance: cash - expenses, net: cash + online - expenses, saleCount };
+  return { cash, online, sales: cash + online, expenses, cashBalance: cash - cashExpenses, net: cash + online - expenses, saleCount };
 }
 
 export function monthlyDays(transactions: Transaction[], month: string, today = businessDateKey(new Date())) {

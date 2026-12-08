@@ -1,4 +1,4 @@
-export const accountingKeys=["cashSales","onlineSales","cashExpenses","onlineExpenses","cashInvestments","onlineInvestments","cashWithdrawals","onlineWithdrawals","cashSuppliers","onlineSuppliers","cashSalaries","onlineSalaries","cashAdvances","onlineAdvances","cogs","wastage"] as const;
+export const accountingKeys=["cashSales","onlineSales","cashExpenses","onlineExpenses","cashStockPurchases","onlineStockPurchases","cashInvestments","onlineInvestments","cashWithdrawals","onlineWithdrawals","cashSuppliers","onlineSuppliers","cashSalaries","onlineSalaries","cashAdvances","onlineAdvances","cogs","wastage"] as const;
 export type AccountingKey=typeof accountingKeys[number];
 export type Amounts=Record<AccountingKey,number>;
 export type AccountingDay=Amounts & {date:string};
@@ -12,9 +12,9 @@ export function addAmounts(rows:Amounts[]):Amounts{
 }
 export function accountingTotals(a:Amounts){
  const netSales=a.cashSales+a.onlineSales,expenses=a.cashExpenses+a.onlineExpenses,salary=a.cashSalaries+a.onlineSalaries,advances=a.cashAdvances+a.onlineAdvances;
- const cashMovement=a.cashSales-a.cashExpenses+a.cashInvestments-a.cashWithdrawals-a.cashSuppliers-a.cashSalaries-a.cashAdvances;
- const onlineMovement=a.onlineSales-a.onlineExpenses+a.onlineInvestments-a.onlineWithdrawals-a.onlineSuppliers-a.onlineSalaries-a.onlineAdvances;
- return {netSales,expenses,salary,advances,investments:a.cashInvestments+a.onlineInvestments,withdrawals:a.cashWithdrawals+a.onlineWithdrawals,supplierPayments:a.cashSuppliers+a.onlineSuppliers,cashMovement,onlineMovement,combinedMovement:cashMovement+onlineMovement,estimatedResult:netSales-expenses-a.cogs-a.wastage-salary};
+ const cashMovement=a.cashSales-a.cashExpenses-a.cashStockPurchases+a.cashInvestments-a.cashWithdrawals-a.cashSuppliers-a.cashSalaries-a.cashAdvances;
+ const onlineMovement=a.onlineSales-a.onlineExpenses-a.onlineStockPurchases+a.onlineInvestments-a.onlineWithdrawals-a.onlineSuppliers-a.onlineSalaries-a.onlineAdvances;
+ return {netSales,expenses,stockPurchases:a.cashStockPurchases+a.onlineStockPurchases,salary,advances,investments:a.cashInvestments+a.onlineInvestments,withdrawals:a.cashWithdrawals+a.onlineWithdrawals,supplierPayments:a.cashSuppliers+a.onlineSuppliers,cashMovement,onlineMovement,combinedMovement:cashMovement+onlineMovement,estimatedResult:netSales-expenses-a.cogs-a.wastage-salary};
 }
 export function parseClosingPaise(value:unknown){
  if(typeof value!=="string"||!/^\d{1,10}(\.\d{1,2})?$/.test(value.trim()))throw new Error("Enter a non-negative amount with up to two decimals.");
