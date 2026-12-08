@@ -35,3 +35,5 @@ test("payment confirmation shares guarded status check and health is read only",
  assert.match(src("lib/online-payment-check.ts"),/where id=.*status='awaiting_payment'/);
  assert.doesNotMatch(src("app/api/health/route.ts"),/export async function (POST|PATCH|DELETE)/);
 });
+
+test("payment scheduler is authenticated and explicitly enabled",()=>{const src=readFileSync(new URL("../app/api/cron/payment-status/route.ts",import.meta.url),"utf8");assert.match(src,/timingSafeEqual/);assert.match(src,/PAYTM_AUTO_RECHECK_ENABLED!=="true"/);assert.match(src,/\.limit\(3\)/);assert.doesNotMatch(src,/qr\/create/);});
