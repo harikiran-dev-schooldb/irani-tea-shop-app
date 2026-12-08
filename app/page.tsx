@@ -62,6 +62,8 @@ import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
 import AccountingHub from "@/components/AccountingHub";
 import CashRegister from "@/components/CashRegister";
+import ExpensesWorkspace from "@/components/ExpensesWorkspace";
+import ExpensePaymentField from "@/components/ExpensePaymentField";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
 import OperationsCentre from "@/components/OperationsCentre";
@@ -289,6 +291,7 @@ function ShopManager() {
   const [query, setQuery] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [reportMonth, setReportMonth] = useState(() => monthKey(new Date()));
+  const [expenseMonth, setExpenseMonth] = useState(() => monthKey(new Date()));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [operationsTab,setOperationsTab]=useState<"stock"|"alerts">("alerts");
@@ -844,18 +847,11 @@ function ShopManager() {
           />
         ) : null}
         {!loading && data.accessRole && view === "expenses" ? (
-          <Expenses
-            transactions={scopedTransactions.filter(
-              (item) => item.type === "expense",
-            )}
-            total={expenses}
-            reportDate={selectedDate}
-            setReportDate={setSelectedDate}
-            open={() => setModal("expense")}
-            stockPurchase={()=>{setOperationsTab("stock");setView("operations-centre");}}
-            edit={setEditTarget}
-            remove={(id) => removeRecord("transaction", id)}
-          />
+          <MonthReportGate month={expenseMonth} revision={data} onMonthChange={setExpenseMonth}>
+            {monthData=><ExpensesWorkspace transactions={monthData.transactions} month={expenseMonth} onMonthChange={setExpenseMonth}
+              open={()=>setModal("expense")} stockPurchase={()=>{setOperationsTab("stock");setView("operations-centre");}}
+              edit={record=>setEditTarget({kind:"transaction",record})} remove={id=>removeRecord("transaction",id)} refresh={()=>void refreshData()}/>}
+          </MonthReportGate>
         ) : null}
         {!loading && data.accessRole && (view === "inventory" || view === "profit") ? (
           <BusinessHub key={view} mode={view} />
@@ -1822,85 +1818,6 @@ function DailyClosePanel({
   );
 }
 
-function Expenses({
-  transactions,
-  total,
-  reportDate,
-  setReportDate,
-  open,
-  stockPurchase,
-  edit,
-  remove,
-}: {
-  transactions: Transaction[];
-  total: number;
-  reportDate: string;
-  setReportDate: (value: string) => void;
-  open: () => void;
-  stockPurchase: () => void;
-  edit: (target: EditTarget) => void;
-  remove: (id: string) => void;
-}) {
-  return (
-    <div className="page-content">
-      <section className="expense-summary">
-        <div>
-          <span>Total expenses</span>
-          <strong>{money(total)}</strong>
-          <small>Across {transactions.length} entries</small>
-        </div>
-        <div className="button-pair"><button className="secondary" onClick={stockPurchase}><Package size={18}/> Add stock purchase</button><button className="primary" onClick={open}>
-          <Plus size={18} /> Add expense
-        </button></div>
-      </section>
-      <ReportDateFilter value={reportDate} onChange={setReportDate} />
-      <div className="expense-grid">
-        {transactions.length ? (
-          transactions.map((item) => (
-            <article className="expense-card" key={item.id}>
-              <span className="expense-icon">
-                <ReceiptIndianRupee />
-              </span>
-              <div>
-                <small>{item.category} · {item.paymentMode==="online"?"UPI / bank":"Cash"}</small>
-                <h3>{item.note || "Shop expense"}</h3>
-                <p>
-                  {new Date(item.createdAt).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </p>
-              </div>
-              <strong>{money(item.amount)}</strong>
-              {item.stockReceipt?<button type="button" className="secondary" onClick={stockPurchase}>View linked receipt</button>:<span className="row-actions">
-                <button
-                  aria-label="Edit expense"
-                  onClick={() => edit({ kind: "transaction", record: item })}
-                >
-                  <Pencil />
-                </button>
-                <button
-                  aria-label="Delete expense"
-                  onClick={() => remove(item.id)}
-                >
-                  <Trash2 />
-                </button>
-              </span>}
-            </article>
-          ))
-        ) : (
-          <Empty
-            icon={<ReceiptIndianRupee />}
-            title="No expenses yet"
-            text="Add stock, rent, wages or other shop costs."
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
 function Counter({
   pendingKey,
   menu,
@@ -2303,9 +2220,14 @@ function EntryModal({
                   <option>Rent</option>
                   <option>Wages</option>
                   <option>Gas & electricity</option>
+                  <option>Packaging</option>
+                  <option>Transport</option>
+                  <option>Maintenance</option>
+                  <option>Cleaning</option>
                   <option>Other</option>
                 </select>
               </label>
+              <p className="monthly-note">For inventory items and quantities, use Stock purchase on the Expenses page. Do not record the same purchase twice.</p>
               <label>
                 Amount (₹)
                 <input
@@ -2336,13 +2258,10 @@ function EntryModal({
                   />
                 </label>
               </div>
+              <ExpensePaymentField disabled={saving}/>
               <label>
-                Payment method
-                <select name="paymentMode"><option value="cash">Cash</option><option value="online">UPI / bank</option></select>
-              </label>
-              <label>
-                Note
-                <input name="note" required placeholder="What was this for?" />
+                Expense description
+                <input name="note" required placeholder="e.g. Gas refill, cleaning supplies" />
               </label>
             </>
           ) : null}
@@ -2565,16 +2484,13 @@ function EditRecordModal({
                   />
                 </label>
               </div>
-              <label>
+              {target.record.type==="expense"?<ExpensePaymentField initial={target.record.paymentMode} disabled={saving}/>:<label>
                   Payment method
-                  <select
-                    name="paymentMode"
-                    defaultValue={target.record.paymentMode}
-                  >
+                  <select name="paymentMode" defaultValue={target.record.paymentMode}>
                     <option value="cash">Cash</option>
                     <option value="online">Online / UPI</option>
                   </select>
-                </label>
+                </label>}
               <label>
                 Note
                 <input name="note" defaultValue={target.record.note} />
