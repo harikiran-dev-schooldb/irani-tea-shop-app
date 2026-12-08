@@ -23,6 +23,7 @@ import {
   onlineOrders,
 } from "@/db/schema";
 import { starterMenu } from "@/lib/shop-data";
+import { expensePaymentMode } from "@/lib/expense-register";
 import { authorizeShopRequest } from "@/lib/shop-auth";
 import { businessDateKey } from "@/lib/monthly-report";
 import { canUseShopAction, type ShopRole } from "@/lib/shop-permissions";
@@ -178,7 +179,7 @@ export async function POST(request: Request) {
         category: cleanText(payload.category, type === "sale" ? "Counter sale" : "Other"),
         amount: positiveNumber(payload.amount, "Amount"),
         note: cleanText(payload.note),
-        paymentMode: paymentMode(payload.paymentMode),
+        paymentMode: type === "expense" ? expensePaymentMode(payload.paymentMode) : paymentMode(payload.paymentMode),
         createdAt: transactionDate(payload.date, payload.time),
       });
     } else if (kind === "order" || kind === "online-order-complete") {
@@ -357,7 +358,7 @@ export async function POST(request: Request) {
           category: cleanText(payload.category, type === "sale" ? "Counter sale" : "Other"),
           amount: positiveNumber(payload.amount, "Amount"),
           note: cleanText(payload.note),
-          paymentMode: paymentMode(payload.paymentMode),
+          paymentMode: type === "expense" ? expensePaymentMode(payload.paymentMode) : paymentMode(payload.paymentMode),
           createdAt: transactionDate(payload.date, payload.time),
         })
         .where(eq(transactions.id, id));
