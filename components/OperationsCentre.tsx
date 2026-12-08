@@ -33,8 +33,8 @@ export default function OperationsCentre({owner,onNavigate,onSaved,initialTab="a
    if(live){setStock(inventory);setOps(report);try{const id=sessionStorage.getItem(requestKey);if(id&&inventory.receipts.some(x=>x.id===id)){sessionStorage.removeItem(requestKey);pendingId.current=null;pendingBody.current=null;setFrozen(false);}else if(id&&!pendingId.current){pendingId.current=id;setMessage("A previous receipt may be unresolved. Re-enter the original details and retry the same receipt reference.");}}catch{}}
   }catch(e){if(live)setError(e instanceof Error?e.message:"Unable to load operations.");}
  }void load();const timer=window.setInterval(()=>{if(!document.hidden&&!inFlight.current&&tab==="alerts")void load();},30000);return()=>{live=false;window.clearInterval(timer);};},[request,reload,tab]);
- useEffect(()=>{let live=true;void request("/api/shop/business-setup").then(r=>r.json()).then(v=>{if(live)setDirectory(v.suppliers??[]);}).catch(()=>{});return()=>{live=false;};},[request,reload]);
- function patch(key:number,update:Partial<Draft>){if(!pendingBody.current)setLines(list=>list.map(line=>line.key===key?{...line,...update}:line));}
+ useEffect(()=>{let live=true;void request("/api/shop/business-setup").then(async r=>await r.json() as {suppliers?:{id:string;name:string}[]}).then(v=>{if(live)setDirectory(v.suppliers??[]);}).catch(()=>{});return()=>{live=false;};},[request,reload]);
+ function patch(key:number,update:Partial<Draft>){if(!pendingBody.current){setLines(list=>list.map(line=>line.key===key?{...line,...update}:line));setScanReview(false);}}
  const total=lines.reduce((n,l)=>{try{return n+inputPaise(l.cost);}catch{return n;}},0);
  async function scan(){
   if(inFlight.current||!file||!scanConsent||!owner||frozen)return;inFlight.current=true;setBusy(true);setError("");setMessage("");
