@@ -18,7 +18,7 @@ export const shopNavigation = [
   { id: "accounting", label: "Integrated accounting", description: "Consolidated cash flow and exact owner cash closing", icon: Calculator },
   { id: "loyalty", label: "Customer loyalty", description: "Anonymous membership, purchases and rewards", icon: Gift },
   { id: "online", label: "Online orders", description: "Customer QR, pickup and delivery request inbox", icon: ShoppingCart },
-  { id: "expenses", label: "Expenses", description: "Review shop spending", icon: ReceiptIndianRupee },
+  { id: "expenses", label: "Expenses", description: "Paid expenses, cash and online spending, stock receipts and monthly register", icon: ReceiptIndianRupee },
   { id: "storefront", label: "Counter", description: "Point of sale and checkout", icon: Store },
   { id: "inventory", label: "Inventory", description: "Ingredients, recipes, purchases and wastage", icon: Package },
   { id: "batches", label: "Batch inventory", description: "Expiry tracking, batch purchases and disposal", icon: Layers },
