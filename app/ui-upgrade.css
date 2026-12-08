@@ -558,3 +558,26 @@
 }
 
 @media screen and (min-width:1050px){.app-shell .operations-centre .receipt-lines-grid{grid-template-columns:minmax(130px,2fr) repeat(3,minmax(90px,1fr)) auto;}}
+
+
+/* Expense workspace: shared theme tokens and touch-friendly payment controls. */
+.expense-payment-field { border:0; padding:0; margin:0; min-width:0; }
+.expense-payment-field legend { font-weight:650; margin-bottom:8px; }
+.expense-payment-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.entry-modal .expense-payment-options label { display:flex; flex-direction:row; align-items:center; gap:9px; padding:12px; border:1px solid currentColor; border-radius:12px; cursor:pointer; }
+.entry-modal .expense-payment-options input { width:16px; height:16px; min-height:0; flex:0 0 auto; padding:0; accent-color:#b88b4b; }
+.expense-payment-options label:has(input:checked) { outline:2px solid #b88b4b; outline-offset:1px; background:rgba(184,139,75,.12); }
+.expense-payment-options label:focus-within { outline:2px solid #b88b4b; }
+.expense-payment-options label>span { display:grid; gap:4px; min-width:0; }
+.expense-payment-options small,.expense-payment-field p { font-size:12px; opacity:.78; line-height:1.45; }
+.expense-payment-field p { margin-top:8px; }
+.expense-filters { display:grid; grid-template-columns:minmax(180px,2fr) repeat(2,minmax(130px,1fr)) auto; align-items:end; gap:12px; padding:16px; }
+.expense-search { display:flex; align-items:center; gap:8px; }
+.expense-search input { min-width:0; width:100%; }
+.expense-breakdown { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; padding:16px; }
+.expense-breakdown>div { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; }
+.expense-breakdown progress { grid-column:1/-1; width:100%; height:7px; accent-color:#b88b4b; }
+.expense-linked { display:block; margin-top:4px; opacity:.75; }
+.expense-workspace .biz-table td { vertical-align:middle; }
+@media(max-width:760px){ .expense-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .expense-filters>label:first-child { grid-column:1/-1; } }
+@media(max-width:420px){ .expense-payment-options { grid-template-columns:1fr; } .expense-filters { grid-template-columns:1fr; } }
