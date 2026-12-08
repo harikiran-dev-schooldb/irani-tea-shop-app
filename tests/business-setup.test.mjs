@@ -1,0 +1,8 @@
+
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {convertQuantity,openingCost,parseStockCsv,catalogue} from "../lib/business-setup.ts";
+import {readFileSync} from "node:fs";
+test("exact unit conversion and opening value",()=>{assert.equal(convertQuantity("1.25","l","ml"),1250);assert.equal(convertQuantity("2","kg","g"),2000);assert.equal(convertQuantity("3","pack","pcs",24),72);assert.throws(()=>convertQuantity("1.5","pcs","pcs"));assert.throws(()=>convertQuantity("1","kg","ml"));assert.equal(openingCost("60",1000),6);assert.throws(()=>openingCost("0",1000));assert.equal(catalogue.length,12);});
+test("CSV preview accepts quoted names and rejects duplicate and invalid rows",()=>{const h="name,unit,quantity,opening_value_rupees,reorder_at\n";assert.deepEqual(parseStockCsv(h+'"Tea, special",g,1000,800,100\r\n'),[{name:"Tea, special",unit:"g",quantity:1000,unitCostPaise:80,reorderAt:100}]);assert.throws(()=>parseStockCsv(h+"Milk,ml,1,10,0\nmilk,ml,1,10,0"));assert.throws(()=>parseStockCsv(h+"=SUM(1),ml,1,10,0"));});
+test("AI is opt-in and invoice scan does not directly save",()=>{const src=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");assert.match(src("app/api/shop/business-ai/route.ts"),/auth.role!=="owner"/);assert.match(src("app/api/shop/business-ai/route.ts"),/consent:z.literal\(true\)/);assert.match(src("app/api/shop/business-ai/route.ts"),/requests<20/);assert.doesNotMatch(src("app/api/shop/business-ai/route.ts"),/record_stock_expense/);assert.match(src("components/OperationsCentre.tsx"),/scanned&&!scanReview/);assert.match(src("lib/business-automation.ts"),/on conflict\(business_date\) do nothing/);});

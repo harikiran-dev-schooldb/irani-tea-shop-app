@@ -64,6 +64,7 @@ import AccountingHub from "@/components/AccountingHub";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
 import OperationsCentre from "@/components/OperationsCentre";
+import BusinessSetup from "@/components/BusinessSetup";
 import { shopNavigation, shopNavigationGroups, navigationGroupFor, type ShopView } from "@/lib/shop-navigation";
 import { canUseView } from "@/lib/shop-permissions";
 import { readCheckoutQueue, appendCheckout, queuedQuantity, MAX_PENDING_CHECKOUTS, type PendingCheckout } from "@/lib/pos-checkout";
@@ -795,6 +796,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "purchase-orders" ? <PurchaseOrdersHub/> : null}
         {!loading && data.accessRole && view === "reconciliation" ? <ReconciliationHub/> : null}
+        {!loading && data.accessRole==="owner" && view==="business-setup" ? <BusinessSetup onNavigate={setView} onSaved={refreshData}/> : null}
         {!loading && data.accessRole && view === "operations-centre" ? <OperationsCentre key={operationsTab} initialTab={operationsTab} owner={data.accessRole==="owner"} onNavigate={setView} onSaved={refreshData}/> : null}
         {!loading && data.accessRole && view === "owner-suite" ? <><OwnerSuite/><Phase20Hub/></> : null}
         {!loading && data.accessRole && view === "paytm" ? <PaytmPilot/> : null}
