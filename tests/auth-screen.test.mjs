@@ -41,5 +41,15 @@ test("staff login uses direct Google OAuth, not SchoolDB OTP or Clerk social con
  assert.match(callback,/resolveExistingShopUserRole/);
  assert.doesNotMatch(callback,/createUser\(/);
  assert.match(source("app/sso-callback/page.tsx"),/strategy:"ticket"/);
- assert.match(source("app/api/online/verify/route.ts"),/validOtp/);
+});
+test("customer WhatsApp OTP remains separate and uses purpose-bound verification",()=>{
+ const route=source("app/api/online/verify/route.ts");
+ assert.match(route,/await verifyOtp\(phone,id,code,purpose\)/);
+ assert.match(route,/if\(!verified\)return reply/);
+ assert.match(route,/purpose==="checkout"\?issueProof\(phone,id\)/);
+ const verification=source("lib/customer-verification.ts");
+ assert.match(verification,/eq\(customerOtpChallenges\.purpose,purpose\)/);
+ assert.match(verification,/isNull\(customerOtpChallenges\.consumedAt\)/);
+ assert.match(verification,/consumedAt:now/);
+ assert.match(verification,/lt\(customerOtpChallenges\.attempts,5\)/);
 });
