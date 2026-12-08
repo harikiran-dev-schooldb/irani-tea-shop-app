@@ -4,6 +4,7 @@ import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "
 import { useAuth, useClerk, useUser } from "@clerk/nextjs";
 import {
   Banknote,
+  BellRing,
   BarChart3,
   CalendarDays,
   Check,
@@ -62,6 +63,7 @@ import RefundHub from "@/components/RefundHub";
 import AccountingHub from "@/components/AccountingHub";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
+import OperationsCentre from "@/components/OperationsCentre";
 import { shopNavigation, shopNavigationGroups, navigationGroupFor, type ShopView } from "@/lib/shop-navigation";
 import { canUseView } from "@/lib/shop-permissions";
 import { readCheckoutQueue, appendCheckout, queuedQuantity, MAX_PENDING_CHECKOUTS, type PendingCheckout } from "@/lib/pos-checkout";
@@ -287,6 +289,7 @@ function ShopManager() {
   const [reportMonth, setReportMonth] = useState(() => monthKey(new Date()));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [operationsTab,setOperationsTab]=useState<"stock"|"alerts">("alerts");
   const [groupOverrides, setGroupOverrides] = useState<{view:View;expanded:Record<string,boolean>}>({view:"dashboard",expanded:{}});
   const currentGroup = navigationGroupFor(view);
   function groupExpanded(id:string){
@@ -564,7 +567,7 @@ function ShopManager() {
   const expenses = scopedTransactions
     .filter((item) => item.type === "expense")
     .reduce((sum, item) => sum + item.amount, 0);
-  const balance = cashSales - expenses;
+  const balance = cashSales - scopedTransactions.filter(item=>item.type==="expense"&&item.paymentMode!=="online").reduce((sum,item)=>sum+item.amount,0);
   const activeOrders = data.orders.filter(
     (order) => order.status !== "completed"&&!order.refunded,
   );
@@ -702,6 +705,7 @@ function ShopManager() {
               </button>
             ) : null}
             <div className="workspace-toolbar-tools" aria-label="Workspace controls">
+            {canUseView(data.accessRole,"operations-centre")&&<button type="button" className="theme-button" aria-label="Open operations alerts" title="Operations alerts" onClick={()=>{setOperationsTab("alerts");setView("operations-centre");}}><BellRing size={18}/></button>}
             <button
               className="theme-button"
               type="button"
@@ -791,6 +795,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "purchase-orders" ? <PurchaseOrdersHub/> : null}
         {!loading && data.accessRole && view === "reconciliation" ? <ReconciliationHub/> : null}
+        {!loading && data.accessRole && view === "operations-centre" ? <OperationsCentre key={operationsTab} initialTab={operationsTab} owner={data.accessRole==="owner"} onNavigate={setView} onSaved={refreshData}/> : null}
         {!loading && data.accessRole && view === "owner-suite" ? <><OwnerSuite/><Phase20Hub/></> : null}
         {!loading && data.accessRole && view === "paytm" ? <PaytmPilot/> : null}
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
@@ -843,6 +848,7 @@ function ShopManager() {
             reportDate={selectedDate}
             setReportDate={setSelectedDate}
             open={() => setModal("expense")}
+            stockPurchase={()=>{setOperationsTab("stock");setView("operations-centre");}}
             edit={setEditTarget}
             remove={(id) => removeRecord("transaction", id)}
           />
@@ -985,7 +991,7 @@ function Dashboard({
     {
       label: "Cash balance",
       value: balance,
-      detail: "Month cash sales minus expenses",
+      detail: "Month cash sales minus cash expenses",
       icon: IndianRupee,
       tone: "gold",
     },
@@ -1722,7 +1728,7 @@ function DailyClosePanel({
     .filter((item) => item.type === "sale" && item.paymentMode !== "online")
     .reduce((sum, item) => sum + item.amount, 0);
   const dayExpenses = dayEntries
-    .filter((item) => item.type === "expense")
+    .filter((item) => item.type === "expense"&&item.paymentMode!=="online")
     .reduce((sum, item) => sum + item.amount, 0);
   const expectedCash = openingCash + cashSales - dayExpenses;
   const difference = actualCash - expectedCash;
@@ -1816,6 +1822,7 @@ function Expenses({
   reportDate,
   setReportDate,
   open,
+  stockPurchase,
   edit,
   remove,
 }: {
@@ -1824,6 +1831,7 @@ function Expenses({
   reportDate: string;
   setReportDate: (value: string) => void;
   open: () => void;
+  stockPurchase: () => void;
   edit: (target: EditTarget) => void;
   remove: (id: string) => void;
 }) {
@@ -1835,9 +1843,9 @@ function Expenses({
           <strong>{money(total)}</strong>
           <small>Across {transactions.length} entries</small>
         </div>
-        <button className="primary" onClick={open}>
+        <div className="button-pair"><button className="secondary" onClick={stockPurchase}><Package size={18}/> Add stock purchase</button><button className="primary" onClick={open}>
           <Plus size={18} /> Add expense
-        </button>
+        </button></div>
       </section>
       <ReportDateFilter value={reportDate} onChange={setReportDate} />
       <div className="expense-grid">
@@ -1859,7 +1867,7 @@ function Expenses({
                 </p>
               </div>
               <strong>{money(item.amount)}</strong>
-              <span className="row-actions">
+              {item.stockReceipt?<button type="button" className="secondary" onClick={stockPurchase}>View linked receipt</button>:<span className="row-actions">
                 <button
                   aria-label="Edit expense"
                   onClick={() => edit({ kind: "transaction", record: item })}
@@ -1872,7 +1880,7 @@ function Expenses({
                 >
                   <Trash2 />
                 </button>
-              </span>
+              </span>}
             </article>
           ))
         ) : (

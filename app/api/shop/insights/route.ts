@@ -49,7 +49,7 @@ export async function GET(request: Request) {
         paymentMode: transactions.paymentMode,
         amount: sql<number>`coalesce(sum(${transactions.amount}), 0)::bigint`,
       }).from(transactions)
-        .where(and(gte(transactions.createdAt, start), lt(transactions.createdAt, end)))
+        .where(and(gte(transactions.createdAt, start), lt(transactions.createdAt, end),eq(transactions.stockReceipt,false)))
         .groupBy(transactionDay, transactions.type, transactions.paymentMode),
       db.select({
         date: movementDay,

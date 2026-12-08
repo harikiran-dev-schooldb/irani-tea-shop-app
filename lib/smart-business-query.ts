@@ -9,7 +9,7 @@ export function dailySummaryQuery(date:string,next:string){
  coalesce(sum(-amount::bigint) filter(where type='sale' and amount<0),0)::bigint as refunds,
  coalesce(sum(amount) filter(where type='sale' and payment_mode<>'online'),0)::bigint as cash,
  coalesce(sum(amount) filter(where type='sale' and payment_mode='online'),0)::bigint as online,
- coalesce(sum(amount) filter(where type='expense'),0)::bigint as expenses,
+ coalesce(sum(amount) filter(where type='expense' and not stock_receipt),0)::bigint as expenses,
  count(*) filter(where type='sale' and amount>0)::int as sales
  from transactions where created_at>=${start}::timestamptz and created_at<${end}::timestamptz),
  m as (select

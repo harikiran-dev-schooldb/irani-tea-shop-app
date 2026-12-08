@@ -1,6 +1,7 @@
 import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { randomUUID, createHash } from "node:crypto";
+import { lineRecipeCost } from "@/lib/operations-upgrade";
 import { checkoutIntent, checkoutFingerprint } from "@/lib/pos-checkout";
 import { completeOnlineOrderQuery, assertOnlineOrderLink } from "@/lib/online-completion";
 import { after } from "next/server";
@@ -123,6 +124,7 @@ export async function POST(request: Request) {
 
     if(["order-update","order-delete","transaction-update","transaction-delete"].includes(kind)){
       const targetId=cleanText(payload.id);
+      if(kind.startsWith("transaction-")){const [entry]=await db.select({stockReceipt:transactions.stockReceipt}).from(transactions).where(eq(transactions.id,targetId));if(entry?.stockReceipt)return NextResponse.json({error:"Linked stock purchases are immutable. Review the original receipt and use a controlled stock correction."},{status:409});}
       const linked=kind.startsWith("transaction-")?(await db.select({orderId:transactions.orderId}).from(transactions).where(eq(transactions.id,targetId)))[0]?.orderId:targetId;
       if(linked){
         const [protectedOrder]=await db.select({id:checkoutRequests.id}).from(checkoutRequests).where(eq(checkoutRequests.orderId,linked)).limit(1);
@@ -292,7 +294,7 @@ export async function POST(request: Request) {
           paymentMode: paidBy, orderId, createdAt,
         }),
         ...(verifiedLines.length
-          ? [db.insert(orderItems).values(verifiedLines.map((line) => ({ ...line, orderId })))]
+          ? [db.insert(orderItems).values(verifiedLines.map((line) => ({ ...line, orderId,recipeCostPaise:lineRecipeCost(line.menuItemId,line.quantity,recipes,ingredientById) })))]
           : []),
         ...[...quantities].map(([id, quantity]) =>
           db.update(menuItems)
@@ -443,7 +445,7 @@ export async function POST(request: Request) {
       const start=new Date(businessDate+"T00:00:00+05:30");
       if(!Number.isFinite(start.getTime())||businessDateKey(start)!==businessDate)throw new Error("Choose a valid closing date.");
       const end=new Date(start.getTime()+86400000);
-      const [cash]=await db.select({net:sql<string>`coalesce(sum(case when ${transactions.type}='sale' and ${transactions.paymentMode}<>'online' then ${transactions.amount} when ${transactions.type}='expense' then -${transactions.amount} else 0 end),0)`}).from(transactions).where(sql`${transactions.createdAt}>=${start.toISOString()}::timestamptz and ${transactions.createdAt}<${end.toISOString()}::timestamptz`);
+      const [cash]=await db.select({net:sql<string>`coalesce(sum(case when ${transactions.type}='sale' and ${transactions.paymentMode}<>'online' then ${transactions.amount} when ${transactions.type}='expense' and ${transactions.paymentMode}<>'online' then -${transactions.amount} else 0 end),0)`}).from(transactions).where(sql`${transactions.createdAt}>=${start.toISOString()}::timestamptz and ${transactions.createdAt}<${end.toISOString()}::timestamptz`);
       const expectedCash=openingCash+Number(cash?.net??0);
       const actualCash = nonNegativeNumber(payload.actualCash, "Actual cash");
       if (!Number.isFinite(expectedCash)) throw new Error("Expected cash is invalid.");

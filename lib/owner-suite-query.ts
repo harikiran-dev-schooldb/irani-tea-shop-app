@@ -20,7 +20,7 @@ export function ownerReportQuery(first:string,next:string,today:string){
  ), products as (
  select r.*,coalesce(s.quantity,0) as quantity,coalesce(s.revenue,0) as "grossRevenuePaise",coalesce(a.cost,0) as "historicalCostPaise" from recipe r left join sold s using(id) left join attributed a using(id)
  ), expenses as (
- select category,sum(amount::bigint*100) as "amountPaise" from transactions where type='expense' and created_at>=${start}::timestamptz and created_at<${end}::timestamptz group by category
+ select category,sum(amount::bigint*100) as "amountPaise" from transactions where type='expense' and not stock_receipt and created_at>=${start}::timestamptz and created_at<${end}::timestamptz group by category
  ), alerts as (
  select 'Expired ingredient lots' as label,count(*)::int as count from ingredient_batches where remaining_qty>0 and expires_on<${today}::date
  union all select 'Expiring within 3 days',count(*)::int from ingredient_batches where remaining_qty>0 and expires_on between ${today}::date and ${today}::date+3
