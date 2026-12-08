@@ -2,8 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {shopNavigation,shopNavigationGroups,navigationGroupFor} from "../lib/shop-navigation.ts";
 import {canUseView} from "../lib/shop-permissions.ts";
-test("all 24 navigation modules use distinct icon components",()=>{assert.equal(shopNavigation.length,24);assert.equal(new Set(shopNavigation.map(x=>x.id)).size,24);assert.equal(new Set(shopNavigation.map(x=>x.icon)).size,24);for(const x of shopNavigation)assert.ok(x.icon);});
-test("shared navigation preserves owner-only destinations and cashier scope",()=>{assert.deepEqual(shopNavigation.filter(x=>canUseView("cashier",x.id)).map(x=>x.id),["storefront"]);assert.equal(shopNavigation.filter(x=>canUseView("owner",x.id)).length,24);assert.equal(shopNavigation.filter(x=>canUseView("manager",x.id)).length,15);});
+test("all 25 navigation modules use distinct icon components",()=>{assert.equal(shopNavigation.length,25);assert.equal(new Set(shopNavigation.map(x=>x.id)).size,25);assert.equal(new Set(shopNavigation.map(x=>x.icon)).size,25);for(const x of shopNavigation)assert.ok(x.icon);});
+test("shared navigation preserves owner-only destinations and cashier scope",()=>{assert.deepEqual(shopNavigation.filter(x=>canUseView("cashier",x.id)).map(x=>x.id),["storefront"]);assert.equal(shopNavigation.filter(x=>canUseView("owner",x.id)).length,25);assert.equal(shopNavigation.filter(x=>canUseView("manager",x.id)).length,15);assert.equal(canUseView("manager","cash-register"),false);assert.equal(canUseView("owner","cash-register"),true);});
 
 import {readFileSync} from "node:fs";
 test("sidebar footer is removed and account actions stay in the header",()=>{
