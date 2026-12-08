@@ -635,31 +635,6 @@ function ShopManager() {
             </div>;
           })}
         </nav>
-        <div className="shop-status">
-          <span />
-          <div>
-            <strong>Shop hours</strong>
-            <small>04:30 AM – 11:00 AM</small>
-            <small>03:00 PM – 08:00 PM</small>
-          </div>
-        </div>
-        <button
-          className="settings-row"
-          type="button"
-          disabled={signingOut}
-          onClick={() => void handleSignOut()}
-        >
-          <LogOut size={18} /> <span className="settings-label">{signingOut ? "Signing out…" : "Sign out"}</span>
-        </button>
-        <div className="owner-card">
-          <span className="owner-avatar">
-            <UserRound size={17} />
-          </span>
-          <div>
-            <strong>{ownerName}</strong>
-            <small>{ownerRole}</small>
-          </div>
-        </div>
       </aside>
 
       <main className="workspace" id="workspace-main" tabIndex={-1}>
