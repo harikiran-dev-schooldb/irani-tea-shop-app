@@ -1,7 +1,8 @@
-import { LayoutDashboard, ClipboardList, BookOpen, ChartNoAxesCombined, CalendarDays, ChartColumn, BrainCircuit, Landmark, UsersRound, Undo2, Calculator, Gift, ShoppingCart, ReceiptIndianRupee, Store, Package, Layers, Truck, ListChecks, Compass, QrCode, TrendingUp } from "lucide-react";
+import { LayoutDashboard, ClipboardList, BookOpen, ChartNoAxesCombined, CalendarDays, ChartColumn, BrainCircuit, Landmark, UsersRound, Undo2, Calculator, Gift, ShoppingCart, ReceiptIndianRupee, Store, Package, Layers, Truck, ListChecks, Compass, QrCode, TrendingUp, BellRing } from "lucide-react";
 
 // Single source of truth for sidebar and command search. Icons are distinct for every destination.
 export const shopNavigation = [
+  { id: "operations-centre", label: "Operations centre", description: "Stock expense receipts, margins, alerts, payment review and system health", icon: BellRing },
   { id: "dashboard", label: "Dashboard", description: "Sales overview and quick actions", icon: LayoutDashboard },
   { id: "orders", label: "Orders", description: "Track and manage counter orders", icon: ClipboardList },
   { id: "menu", label: "Menu", description: "Prices, availability and stock", icon: BookOpen },
@@ -29,7 +30,7 @@ export type ShopView = (typeof shopNavigation)[number]["id"];
 
 // Shared categories keep every destination discoverable and support the page breadcrumb.
 export const shopNavigationGroups = [
-  { id: "operations", label: "Daily operations", ids: ["dashboard", "storefront", "orders", "online", "menu"] },
+  { id: "operations", label: "Daily operations", ids: ["dashboard", "storefront", "orders", "online", "menu", "operations-centre"] },
   { id: "reports", label: "Reports & insights", ids: ["cashflow", "monthly", "analytics", "smart", "profit"] },
   { id: "finance", label: "Finance & payments", ids: ["expenses", "accounting", "finance", "reconciliation", "refunds", "paytm"] },
   { id: "inventory", label: "Stock & purchasing", ids: ["inventory", "batches", "purchase-orders"] },
