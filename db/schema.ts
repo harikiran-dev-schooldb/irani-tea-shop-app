@@ -531,3 +531,7 @@ export const stockExpenseReceipts=pgTable("stock_expense_receipts",{
  lines:jsonb("lines").notNull(),attachmentBase64:text("attachment_base64"),attachmentMime:text("attachment_mime"),
  createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
 },t=>[index("stock_expense_receipts_created_idx").on(t.createdAt)]);
+
+export const businessSetupRequests=pgTable("business_setup_requests",{id:uuid("id").primaryKey(),actorId:text("actor_id").notNull(),fingerprint:text("fingerprint").notNull(),kind:text("kind").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow()});
+export const shopSupplierDirectory=pgTable("shop_supplier_directory",{id:uuid("id").primaryKey().defaultRandom(),name:text("name").notNull(),note:text("note").notNull().default(""),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow()},t=>[uniqueIndex("shop_supplier_directory_name_idx").on(sql`lower(trim(${t.name}))`)]);
+export const businessAutomationRuns=pgTable("business_automation_runs",{businessDate:date("business_date").primaryKey(),snapshot:jsonb("snapshot").notNull(),generatedAt:timestamp("generated_at",{withTimezone:true}).notNull().defaultNow()});

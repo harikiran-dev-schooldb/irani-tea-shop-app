@@ -5,7 +5,8 @@ import {getDb} from "@/db";
 import {onlineOrders,onlinePaymentIntents} from "@/db/schema";
 import {authorizeShopRequest} from "@/lib/shop-auth";
 import {businessDateKey,monthBounds} from "@/lib/monthly-report";
-import {stockReceiptMigration,validId} from "@/lib/operations-upgrade";
+import {validId} from "@/lib/operations-upgrade";
+import {setupMigration} from "@/lib/business-setup";
 import {paytmConfig} from "@/lib/paytm-provider";
 import {whatsappConfigured} from "@/lib/whatsapp-daily-report";
 import {checkOnlinePayment,notifyConfirmedOrder} from "@/lib/online-payment-check";
@@ -41,7 +42,7 @@ export async function GET(request:Request){
  db.execute(sql`select o.id,o.total,o.status,p.state,p.created_at as "createdAt",p.checked_at as "checkedAt" from online_payment_intents p join online_orders o on o.id=p.order_id where p.state in ('creating','ready','review','failed') and o.status='awaiting_payment' order by p.created_at desc limit 50`),
  db.execute(sql`select (select max(created_at)::text from drizzle.__drizzle_migrations) as migration,(select max(business_date)::text from daily_business_summaries) as "lastSummary",(select status from daily_report_deliveries order by business_date desc limit 1) as "lastDelivery",(select max(business_date)::text from daily_report_deliveries) as "lastDeliveryDate"`)
  ]);
- const h=health.rows[0];owner={payments:payments.rows,health:{migration:Number(h?.migration??0),migrationReady:Number(h?.migration??0)>=stockReceiptMigration,lastSummary:h?.lastSummary??null,lastDelivery:h?.lastDelivery??null,lastDeliveryDate:h?.lastDeliveryDate??null,paytmMode:paytmConfig()?.mode??null,whatsappConfigured:whatsappConfigured(),commit:process.env.VERCEL_GIT_COMMIT_SHA??null}};alerts.rows.push(...extra.rows);
+ const h=health.rows[0];owner={payments:payments.rows,health:{migration:Number(h?.migration??0),migrationReady:Number(h?.migration??0)>=setupMigration,lastSummary:h?.lastSummary??null,lastDelivery:h?.lastDelivery??null,lastDeliveryDate:h?.lastDeliveryDate??null,paytmMode:paytmConfig()?.mode??null,whatsappConfigured:whatsappConfigured(),commit:process.env.VERCEL_GIT_COMMIT_SHA??null}};alerts.rows.push(...extra.rows);
  }
  return reply({date:today,alerts:alerts.rows,products:products.rows,owner});
  }catch(e){console.error("operations dashboard unavailable",e instanceof Error?e.name:"error");return reply({error:"Operations centre unavailable. Verify migration 0020."},503);}

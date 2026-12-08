@@ -1,12 +1,13 @@
-import { LayoutDashboard, ClipboardList, BookOpen, ChartNoAxesCombined, CalendarDays, ChartColumn, BrainCircuit, Landmark, UsersRound, Undo2, Calculator, Gift, ShoppingCart, ReceiptIndianRupee, Store, Package, Layers, Truck, ListChecks, Compass, QrCode, TrendingUp, BellRing } from "lucide-react";
+import { LayoutDashboard, ClipboardList, BookOpen, ChartNoAxesCombined, CalendarDays, ChartColumn, BrainCircuit, Landmark, UsersRound, Undo2, Calculator, Gift, ShoppingCart, ReceiptIndianRupee, Store, Package, Layers, Truck, ListChecks, Compass, QrCode, TrendingUp, BellRing, Settings2 } from "lucide-react";
 
 // Single source of truth for sidebar and command search. Icons are distinct for every destination.
 export const shopNavigation = [
+  { id: "business-setup", label: "Business setup", description: "Guided stock catalogue, recipes, suppliers and automation", icon: Settings2 },
   { id: "operations-centre", label: "Operations centre", description: "Stock expense receipts, margins, alerts, payment review and system health", icon: BellRing },
   { id: "dashboard", label: "Dashboard", description: "Sales overview and quick actions", icon: LayoutDashboard },
   { id: "orders", label: "Orders", description: "Track and manage counter orders", icon: ClipboardList },
   { id: "menu", label: "Menu", description: "Prices, availability and stock", icon: BookOpen },
-  { id: "cashflow", label: "Sales report", description: "Cash, UPI and daily closing", icon: ChartNoAxesCombined },
+  { id: "cashflow", label: "Cash flow & sales", description: "Cash, UPI, expenses and daily closing", icon: ChartNoAxesCombined },
   { id: "monthly", label: "Monthly report", description: "Month-wise sales, expenses, net balance and CSV export", icon: CalendarDays },
   { id: "analytics", label: "Business analytics", description: "Annual performance, peak hours, product rankings, stock forecast", icon: ChartColumn },
   { id: "smart", label: "Smart intelligence", description: "Seven-day demand, stock alerts and daily summaries", icon: BrainCircuit },
@@ -35,7 +36,7 @@ export const shopNavigationGroups = [
   { id: "finance", label: "Finance & payments", ids: ["expenses", "accounting", "finance", "reconciliation", "refunds", "paytm"] },
   { id: "inventory", label: "Stock & purchasing", ids: ["inventory", "batches", "purchase-orders"] },
   { id: "people", label: "People & customers", ids: ["staff", "loyalty"] },
-  { id: "management", label: "Business management", ids: ["owner-suite"] },
+  { id: "management", label: "Business management", ids: ["business-setup", "owner-suite"] },
 ] as const satisfies readonly {id:string;label:string;ids:readonly ShopView[]}[];
 
 export function navigationGroupFor(view:ShopView) {

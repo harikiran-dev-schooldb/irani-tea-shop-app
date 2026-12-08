@@ -64,6 +64,7 @@ import AccountingHub from "@/components/AccountingHub";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
 import OperationsCentre from "@/components/OperationsCentre";
+import BusinessSetup from "@/components/BusinessSetup";
 import { shopNavigation, shopNavigationGroups, navigationGroupFor, type ShopView } from "@/lib/shop-navigation";
 import { canUseView } from "@/lib/shop-permissions";
 import { readCheckoutQueue, appendCheckout, queuedQuantity, MAX_PENDING_CHECKOUTS, type PendingCheckout } from "@/lib/pos-checkout";
@@ -795,6 +796,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "batches" ? <BatchInventoryHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "purchase-orders" ? <PurchaseOrdersHub/> : null}
         {!loading && data.accessRole && view === "reconciliation" ? <ReconciliationHub/> : null}
+        {!loading && data.accessRole==="owner" && view==="business-setup" ? <BusinessSetup onNavigate={setView} onSaved={refreshData}/> : null}
         {!loading && data.accessRole && view === "operations-centre" ? <OperationsCentre key={operationsTab} initialTab={operationsTab} owner={data.accessRole==="owner"} onNavigate={setView} onSaved={refreshData}/> : null}
         {!loading && data.accessRole && view === "owner-suite" ? <><OwnerSuite/><Phase20Hub/></> : null}
         {!loading && data.accessRole && view === "paytm" ? <PaytmPilot/> : null}
@@ -1505,14 +1507,16 @@ function Cashflow({
   const visibleTransactions = selectedDate
     ? transactions.filter((item) => dateKey(item.createdAt) === selectedDate)
     : transactions;
+  const cashOut=visibleTransactions.filter(x=>x.type==="expense"&&x.paymentMode!=="online").reduce((n,x)=>n+x.amount,0);
+  const onlineOut=visibleTransactions.filter(x=>x.type==="expense"&&x.paymentMode==="online").reduce((n,x)=>n+x.amount,0);
   return (
     <div className="page-content">
       <div className="cash-hero">
         <div>
-          <span>Cash in hand</span>
+          <span>Recorded POS cash movement</span>
           <strong>{money(balance)}</strong>
           <small>
-            Cash sales less all expenses · Expenses {money(expenses)}
+            Cash sales less cash expenses · Total recorded expenses {money(expenses)}
           </small>
         </div>
         <BarChart3 size={54} />
@@ -1564,6 +1568,8 @@ function Cashflow({
           </div>
         </article>
       </div>
+      <div className="biz-stat-grid">{[["Cash expenses",cashOut],["UPI / bank expenses",onlineOut],["Cash net movement",cashTotal-cashOut],["Online net movement",onlineTotal-onlineOut],["Combined POS movement",cashTotal+onlineTotal-cashOut-onlineOut]].map(([label,value])=><article className="biz-stat" key={label}><span>{label}</span><strong>{money(Number(value))}</strong></article>)}</div>
+      <p className="monthly-note">Recorded POS movements only, not actual cash or bank balance. Owner accounting includes supplier payments, payroll and opening cash.</p>
       {onOwnerAccounting?<section className="panel" style={{padding:16}}><h3>Owner cash closing</h3><p>Use consolidated accounting to include owner capital, supplier payments and payroll. Historical POS-only closings are preserved.</p><button className="primary" onClick={onOwnerAccounting}>Open integrated accounting</button></section>:<DailyClosePanel
         key={selectedDate || todayInput}
         date={selectedDate || todayInput}
@@ -1662,13 +1668,11 @@ function Cashflow({
                   <strong>{item.note || item.category}</strong>
                   <small>
                     {item.category} · {transactionStamp(item.createdAt)}
-                    {item.type === "sale" ? (
-                      <span
+                    <span
                         className={`payment-badge ${item.paymentMode === "online" ? "online" : "cash"}`}
                       >
                         {item.paymentMode === "online" ? "UPI / Online" : "Cash"}
                       </span>
-                    ) : null}
                   </small>
                 </div>
                 <b className={item.type}>
@@ -1678,14 +1682,14 @@ function Cashflow({
                 <span className="row-actions transaction-actions">
                   <button
                     aria-label="Edit transaction"
-                    disabled={item.amount<0}
+                    disabled={item.amount<0||item.stockReceipt}
                     onClick={() => edit({ kind: "transaction", record: item })}
                   >
                     <Pencil />
                   </button>
                   <button
                     aria-label="Delete transaction"
-                    disabled={item.amount<0}
+                    disabled={item.amount<0||item.stockReceipt}
                     onClick={() => remove(item.id)}
                   >
                     <Trash2 />
@@ -1856,7 +1860,7 @@ function Expenses({
                 <ReceiptIndianRupee />
               </span>
               <div>
-                <small>{item.category}</small>
+                <small>{item.category} · {item.paymentMode==="online"?"UPI / bank":"Cash"}</small>
                 <h3>{item.note || "Shop expense"}</h3>
                 <p>
                   {new Date(item.createdAt).toLocaleDateString("en-IN", {
@@ -2331,6 +2335,10 @@ function EntryModal({
                 </label>
               </div>
               <label>
+                Payment method
+                <select name="paymentMode"><option value="cash">Cash</option><option value="online">UPI / bank</option></select>
+              </label>
+              <label>
                 Note
                 <input name="note" required placeholder="What was this for?" />
               </label>
@@ -2555,8 +2563,7 @@ function EditRecordModal({
                   />
                 </label>
               </div>
-              {target.record.type === "sale" ? (
-                <label>
+              <label>
                   Payment method
                   <select
                     name="paymentMode"
@@ -2566,7 +2573,6 @@ function EditRecordModal({
                     <option value="online">Online / UPI</option>
                   </select>
                 </label>
-              ) : null}
               <label>
                 Note
                 <input name="note" defaultValue={target.record.note} />

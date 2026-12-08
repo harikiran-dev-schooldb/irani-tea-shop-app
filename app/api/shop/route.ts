@@ -178,7 +178,7 @@ export async function POST(request: Request) {
         category: cleanText(payload.category, type === "sale" ? "Counter sale" : "Other"),
         amount: positiveNumber(payload.amount, "Amount"),
         note: cleanText(payload.note),
-        paymentMode: type === "sale" ? paymentMode(payload.paymentMode) : "cash",
+        paymentMode: paymentMode(payload.paymentMode),
         createdAt: transactionDate(payload.date, payload.time),
       });
     } else if (kind === "order" || kind === "online-order-complete") {
@@ -357,7 +357,7 @@ export async function POST(request: Request) {
           category: cleanText(payload.category, type === "sale" ? "Counter sale" : "Other"),
           amount: positiveNumber(payload.amount, "Amount"),
           note: cleanText(payload.note),
-          paymentMode: type === "sale" ? paymentMode(payload.paymentMode) : "cash",
+          paymentMode: paymentMode(payload.paymentMode),
           createdAt: transactionDate(payload.date, payload.time),
         })
         .where(eq(transactions.id, id));
