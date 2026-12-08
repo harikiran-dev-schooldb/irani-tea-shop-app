@@ -61,6 +61,7 @@ import FinanceHub from "@/components/FinanceHub";
 import StaffHub from "@/components/StaffHub";
 import RefundHub from "@/components/RefundHub";
 import AccountingHub from "@/components/AccountingHub";
+import CashRegister from "@/components/CashRegister";
 import LoyaltyHub from "@/components/LoyaltyHub";
 import OnlineInbox from "@/components/OnlineInbox";
 import OperationsCentre from "@/components/OperationsCentre";
@@ -803,6 +804,7 @@ function ShopManager() {
         {!loading && data.accessRole && view === "finance" ? <FinanceHub/> : null}
         {!loading && data.accessRole && view === "staff" ? <StaffHub/> : null}
         {!loading && data.accessRole && view === "refunds" ? <RefundHub onRecorded={loadData}/> : null}
+        {!loading && data.accessRole==="owner" && view === "cash-register" ? <CashRegister onNavigate={setView}/> : null}
         {!loading && data.accessRole && view === "accounting" ? <AccountingHub/> : null}
         {!loading && data.accessRole && view === "loyalty" ? <LoyaltyHub owner={data.accessRole==="owner"}/> : null}
         {!loading && data.accessRole && view === "online" ? <OnlineInbox/> : null}
