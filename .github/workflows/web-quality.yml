@@ -67,14 +67,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Generate and validate PWA icons
         run: npm run pwa:icons
       - name: Monthly reporting tests
-        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs tests/accounting.test.mjs tests/loyalty.test.mjs tests/smart-business.test.mjs tests/batch-inventory.test.mjs tests/purchase-orders.test.mjs tests/reconciliation.test.mjs tests/owner-suite.test.mjs tests/offline-queue.test.mjs tests/paytm.test.mjs tests/theme-contrast.test.mjs tests/whatsapp-config.test.mjs tests/whatsapp-report-control.test.mjs tests/auth-screen.test.mjs tests/shop-navigation.test.mjs
+        run: node --experimental-strip-types --test tests/monthly-report.test.mjs tests/business-analytics.test.mjs tests/finance.test.mjs tests/staff.test.mjs tests/pos-checkout.test.mjs tests/refunds.test.mjs tests/accounting.test.mjs tests/loyalty.test.mjs tests/smart-business.test.mjs tests/batch-inventory.test.mjs tests/purchase-orders.test.mjs tests/reconciliation.test.mjs tests/owner-suite.test.mjs tests/offline-queue.test.mjs tests/paytm.test.mjs tests/theme-contrast.test.mjs tests/whatsapp-config.test.mjs tests/whatsapp-report-control.test.mjs tests/auth-screen.test.mjs tests/shop-navigation.test.mjs tests/customer-storefront.test.mjs tests/online-queue.test.mjs
       - name: Finance migration and concurrency integration test
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/irani_test
@@ -85,3 +85,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint project
         run: npm run lint
+      - name: Production webpack build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuZXhhbXBsZS5jb20k
+          CLERK_SECRET_KEY: sk_test_dummy
+        run: npm run vercel-build

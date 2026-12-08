@@ -131,3 +131,5 @@
 .oo-upcoming:last-child{border-bottom:0}.oo-upcoming span{font-size:12px;color:var(--ir-subtle);text-align:right}
 @media(max-width:1050px){.oo-workspace .oo-inbox-filter{grid-template-columns:repeat(3,minmax(0,1fr))}.oo-workspace .oo-inbox-filter .oo-inbox-search{grid-column:1/-1}}
 @media(max-width:600px){.oo-workspace .oo-inbox-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.oo-workspace .oo-inbox-filter select:last-child{grid-column:1/-1}.oo-attention{flex-wrap:wrap}.oo-attention button{width:100%}.oo-kitchen-items{padding:12px}.oo-upcoming{flex-wrap:wrap}.oo-upcoming span{text-align:left}}
+
+.oo-account{max-width:640px;margin:auto}.oo-form .oo-remember{display:flex;align-items:center;gap:10px}.oo-form .oo-remember input{width:20px;min-height:20px;accent-color:#823f23}.oo-bottom{gap:clamp(4px,4vw,48px)}.oo-bottom button{min-width:0;flex:0 1 90px;padding:8px 10px}.oo-account p{overflow-wrap:anywhere}
