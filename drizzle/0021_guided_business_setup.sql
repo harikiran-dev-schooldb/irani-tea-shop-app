@@ -15,11 +15,6 @@ CREATE TABLE business_automation_runs (
  business_date date PRIMARY KEY, snapshot jsonb NOT NULL, generated_at timestamptz NOT NULL DEFAULT now()
 );
 --> statement-breakpoint
-CREATE TABLE business_ai_usage (
- business_date date NOT NULL, actor_id text NOT NULL, requests integer NOT NULL CHECK(requests BETWEEN 1 AND 20),
- PRIMARY KEY(business_date,actor_id)
-);
---> statement-breakpoint
 CREATE FUNCTION apply_business_setup(p_id uuid,p_actor text,p_fingerprint text,p_kind text,p_payload jsonb)
 RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE existing business_setup_requests%ROWTYPE; line jsonb; item_id uuid; menu_id uuid; qty integer; cost integer; threshold integer; item_name text; item_unit text; saved_qty integer;

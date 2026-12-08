@@ -1,8 +1,5 @@
-
-# Guided business setup release
-- Apply migration 0021 to isolated Neon branch after CI, then production before deployment. Confirm migration journal, table and function existence, preserved counts and /api/health.
-- Owner setup creates new ingredients with actual opening values only. No purchases or expenses are fabricated. Existing recipes are not overwritten; use Inventory for edits. CSV supports Excel-exported CSV, not native XLSX.
-- AI is optional and disabled until BUSINESS_AI_ENABLED=true and AI_GATEWAY_MODEL is set to a verified vision-capable provider/model ID from https://ai-gateway.vercel.sh/v1/models. Use Vercel OIDC or AI_GATEWAY_API_KEY, configured securely. Set gateway spend limits and retention settings before enabling. Never paste keys in chat. No model ID or paid plan is assumed.
-- Invoice scan accepts JPEG/PNG up to 500 KB. PDF is still accepted for ordinary receipt attachment, not AI extraction. Owner must consent, review every extracted line and actual payment before saving through the existing protected receipt workflow.
-- AI assistant receives only aggregate facts and owner question, not customer details or raw transaction records. 20 requests/day/owner, no write tools. Verify live model responses with synthetic, non-sensitive data before enabling.
-- Existing daily-summary cron also archives one automation snapshot per IST date. Purchase suggestions are advisory; batch-tracked ingredients are excluded. Existing WhatsApp and Paytm status routes remain gated. No new cron schedule or provider credentials are changed. External uptime alerts, actual backup restore drill and payment provider activation require independent verification.
+# Stock and cash-flow release (no AI)
+- Apply revised migration 0021 only after CI and fresh isolated Neon validation. Previous trial migration included AI usage and was not applied to production.
+- Opening stock creates new ingredients and records actual valuation, not a cash expense. Excel-compatible CSV is supported, not native XLSX. Existing recipes are not overwritten.
+- Supplier invoices are manually entered and attached through the existing private receipt workflow. No external AI calls or AI environment variables.
+- Daily summary scheduler archives purchase suggestions using reorder levels and historical demand. No automatic purchases or payments.

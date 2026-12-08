@@ -2,12 +2,12 @@ import { LayoutDashboard, ClipboardList, BookOpen, ChartNoAxesCombined, Calendar
 
 // Single source of truth for sidebar and command search. Icons are distinct for every destination.
 export const shopNavigation = [
-  { id: "business-setup", label: "Business setup & AI", description: "Guided stock catalogue, recipes, suppliers, AI assistant and automation", icon: Settings2 },
+  { id: "business-setup", label: "Business setup", description: "Guided stock catalogue, recipes, suppliers and automation", icon: Settings2 },
   { id: "operations-centre", label: "Operations centre", description: "Stock expense receipts, margins, alerts, payment review and system health", icon: BellRing },
   { id: "dashboard", label: "Dashboard", description: "Sales overview and quick actions", icon: LayoutDashboard },
   { id: "orders", label: "Orders", description: "Track and manage counter orders", icon: ClipboardList },
   { id: "menu", label: "Menu", description: "Prices, availability and stock", icon: BookOpen },
-  { id: "cashflow", label: "Sales report", description: "Cash, UPI and daily closing", icon: ChartNoAxesCombined },
+  { id: "cashflow", label: "Cash flow & sales", description: "Cash, UPI, expenses and daily closing", icon: ChartNoAxesCombined },
   { id: "monthly", label: "Monthly report", description: "Month-wise sales, expenses, net balance and CSV export", icon: CalendarDays },
   { id: "analytics", label: "Business analytics", description: "Annual performance, peak hours, product rankings, stock forecast", icon: ChartColumn },
   { id: "smart", label: "Smart intelligence", description: "Seven-day demand, stock alerts and daily summaries", icon: BrainCircuit },

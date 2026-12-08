@@ -24,7 +24,7 @@ export async function GET(request:Request){
  db.execute(sql`select menu_item_id as "menuItemId",ingredient_id as "ingredientId",quantity from recipe_ingredients`),
  db.execute(sql`select id,name,note from shop_supplier_directory order by name`)
  ]);
- let automation=null;if(auth.role==="owner"){const run=await db.execute(sql`select business_date::text as date,generated_at as "generatedAt",snapshot from business_automation_runs order by business_date desc limit 1`);automation={latest:run.rows[0]??null,live:await businessSnapshot(businessDateKey(new Date())),aiConfigured:process.env.BUSINESS_AI_ENABLED==="true"&&!!process.env.AI_GATEWAY_MODEL&&!!(process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN),paymentAutoEnabled:process.env.PAYTM_AUTO_RECHECK_ENABLED==="true"};}
+ let automation=null;if(auth.role==="owner"){const run=await db.execute(sql`select business_date::text as date,generated_at as "generatedAt",snapshot from business_automation_runs order by business_date desc limit 1`);automation={latest:run.rows[0]??null,live:await businessSnapshot(businessDateKey(new Date())),paymentAutoEnabled:process.env.PAYTM_AUTO_RECHECK_ENABLED==="true"};}
  return reply({stock:stock.rows,menu:menu.rows,recipes:recipes.rows,suppliers:suppliers.rows,automation});
  }catch(e){console.error("business setup unavailable",e instanceof Error?e.name:"error");return reply({error:"Business setup unavailable. Verify migration 0021."},503);}
 }
