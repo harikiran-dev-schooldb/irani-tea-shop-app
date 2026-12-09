@@ -391,11 +391,12 @@ function ShopManager() {
     setSigningOut(true);
     if (cacheKey) removePreference(cacheKey);
     try {
+      try { const { disableLocalPush } = await import("@/lib/pwa-push-client"); await disableLocalPush(await getToken()); } catch { /* logout must still succeed */ }
       await signOut();
     } finally {
       setSigningOut(false);
     }
-  }, [signOut, signingOut, cacheKey]);
+  }, [signOut, signingOut, cacheKey, getToken]);
 
   useEffect(() => {
     const readView = () => {

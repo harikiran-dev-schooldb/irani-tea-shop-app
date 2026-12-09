@@ -2,6 +2,7 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {useAuth} from "@clerk/nextjs";
+import PwaPushSettings from "@/components/PwaPushSettings";
 import {BellRing,PackagePlus,TrendingUp,ShieldCheck,RefreshCw,WalletCards,Plus,Trash2,Download} from "lucide-react";
 import {attachmentLimit,inputPaise,receiptTotal,marginStatus,type StockLine} from "@/lib/operations-upgrade";
 import type {ShopView} from "@/lib/shop-navigation";
@@ -65,6 +66,7 @@ export default function OperationsCentre({owner,onNavigate,onSaved,initialTab="a
  }
  return <div className="page-content biz-workspace operations-centre"><header className="biz-heading"><div><p className="eyebrow">Connected business operations</p><h2>Operations centre</h2><p>Stock spending, recipe costs, live attention queue and system readiness.</p></div><button className="secondary" disabled={busy} onClick={()=>{setError("");setReload(x=>x+1);}}><RefreshCw size={16}/> Refresh</button></header>
  <div className="biz-tabs">{tabs.filter(([id])=>owner||!(id==="payments"||id==="health")).map(([id,label,Icon])=><button key={id} type="button" className={tab===id?"active":""} aria-pressed={tab===id} onClick={()=>{setTab(id);setError("");}}><Icon size={17}/>{label}</button>)}</div>
+ {tab==="alerts"&&owner&&<PwaPushSettings/>}
  {error&&<p className="error-banner" role="alert">{error}</p>}{message&&<p className="monthly-note" role="status">{message}</p>}
  {tab==="stock"&&<><section className="biz-panel"><div className="biz-panel-title"><h3>Record paid stock purchase</h3><small>One expense, multiple stock items</small></div><form className="biz-form" onSubmit={e=>void save(e)}>
  <div className="biz-form-grid"><label className="biz-field">Supplier<input list="shop-supplier-directory" required maxLength={120} value={supplier} disabled={busy||frozen} onChange={e=>setSupplier(e.target.value)}/></label><label className="biz-field">Invoice / reference<input maxLength={120} value={invoice} disabled={busy||frozen} onChange={e=>setInvoice(e.target.value)}/></label><label className="biz-field">Paid by<select value={mode} disabled={busy||frozen} onChange={e=>setMode(e.target.value==="online"?"online":"cash")}><option value="cash">Cash</option><option value="online">UPI / bank</option></select></label><label className="biz-field">Invoice attachment (optional)<input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png" disabled={busy||frozen} onChange={e=>setFile(e.target.files?.[0]??null)}/></label></div>

@@ -1,5 +1,6 @@
 import {and,eq,gte,lt} from "drizzle-orm";
-import {NextResponse} from "next/server";
+import {NextResponse,after} from "next/server";
+import {sendBusinessPush} from "@/lib/pwa-push-server";
 import {getDb} from "@/db";
 import {accountingClosings} from "@/db/schema";
 import {authorizeShopRequest} from "@/lib/shop-auth";
@@ -39,6 +40,7 @@ export async function POST(request:Request){
  const result=await db.execute(closeAccountingQuery({date,next,openingPaise,actualPaise,previewMovementPaise,actorId:auth.userId}));
  if(!result.rows.length)return fail("Cash movements changed. Refresh and review the new expected balance before closing.",409);
  const [closing]=await db.select().from(accountingClosings).where(eq(accountingClosings.businessDate,date));
+ if(closing)after(()=>sendBusinessPush("closing",date));
  return NextResponse.json({closing},{headers});
  }catch(e){console.error("Accounting close failed",e);return fail("Closing not confirmed. Refresh and check the recorded closing before retrying.",503);}
 }

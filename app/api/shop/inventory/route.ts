@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import {checkLowStockPush} from "@/lib/pwa-push-server";
 import { getDb } from "@/db";
 import { ingredientMovements, ingredientPurchases, ingredients, menuItems, recipeIngredients } from "@/db/schema";
 import { authorizeShopRequest } from "@/lib/shop-auth";
@@ -153,6 +154,7 @@ export async function POST(request: Request) {
     } else {
       throw new Error("Unknown inventory operation.");
     }
+    if(action==="ingredient-adjust"||action==="ingredient-reorder")after(()=>checkLowStockPush());
     return NextResponse.json(await readInventory(), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);

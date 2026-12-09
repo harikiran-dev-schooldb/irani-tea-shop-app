@@ -5,6 +5,7 @@ import { lineRecipeCost } from "@/lib/operations-upgrade";
 import { checkoutIntent, checkoutFingerprint } from "@/lib/pos-checkout";
 import { completeOnlineOrderQuery, assertOnlineOrderLink } from "@/lib/online-completion";
 import { after } from "next/server";
+import { checkLowStockPush } from "@/lib/pwa-push-server";
 import { sendOrderNotice } from "@/lib/online-notifications";
 
 import { getDb } from "@/db";
@@ -339,6 +340,7 @@ export async function POST(request: Request) {
         // competing duplicate batch rolls back its sale and stock changes.
         const replay=await acknowledge();if(replay)return replay;throw error;
       }
+      after(()=>checkLowStockPush());
       if(online)after(()=>sendOrderNotice({phone:online.phone,orderId:online.id,status:"completed",total:online.total}));
       if(intent){const replay=await acknowledge();if(replay)return replay;throw new Error("Checkout saved but confirmation unavailable. Retry the same request.");}
       createdOrderId = orderId;
