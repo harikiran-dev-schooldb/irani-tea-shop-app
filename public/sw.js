@@ -1,5 +1,5 @@
 /* Irani Tea PWA — authenticated data is never cached by the service worker. */
-const STATIC_CACHE = "irani-tea-static-v13";
+const STATIC_CACHE = "irani-tea-static-v14";
 const STATIC = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -66,4 +66,25 @@ self.addEventListener("fetch", (event) => {
       return response;
     })),
   );
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data?.json() || {}; } catch { /* use generic alert */ }
+  event.waitUntil(self.registration.showNotification("Irani Tea", {
+    body: "You have a new business alert. Open the app to view it.",
+    icon: "/icons/irani-premium-192.png",
+    badge: "/icons/irani-premium-32.png",
+    tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : "business-alert",
+    data: { url: "/" }
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existing = windows.find(client => new URL(client.url).origin === self.location.origin);
+    if (existing) return existing.focus();
+    return self.clients.openWindow("/");
+  })());
 });
