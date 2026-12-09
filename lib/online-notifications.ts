@@ -1,3 +1,4 @@
+import { sendBusinessPush } from "@/lib/pwa-push-server";
 import { customerOtpWhatsAppConfig } from "@/lib/whatsapp-config";
 
 type Notice={phone:string;orderId:string;status:string;total:number};
@@ -14,6 +15,7 @@ export async function sendOrderNotice({phone,orderId,status,total}:Notice){
  }catch{return "unknown" as const;}
 }
 export async function sendOwnerOrderAlert(order:Notice){
+ await sendBusinessPush("orders",order.orderId);
  if(process.env.SHOP_WHATSAPP_OWNER_CONSENT!=="true")return "disabled" as const;
  const recipient=process.env.WHATSAPP_OWNER_RECIPIENT?.trim()??"";if(!/^91[6-9]\d{9}$/.test(recipient))return "disabled" as const;
  return sendOrderNotice({...order,phone:recipient.slice(2),status:`new ${order.status}`});
