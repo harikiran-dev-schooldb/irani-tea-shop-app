@@ -538,7 +538,7 @@ export const businessAutomationRuns=pgTable("business_automation_runs",{business
 
 export const shopPushDevices=pgTable("shop_push_devices",{
  endpointHash:text("endpoint_hash").primaryKey(),endpoint:text("endpoint").notNull(),actorId:text("actor_id").notNull(),
- orders:boolean("orders").notNull().default(true),daily:boolean("daily").notNull().default(true),
+ orders:boolean("orders").notNull().default(true),stock:boolean("stock").notNull().default(true),daily:boolean("daily").notNull().default(true),
  lastTestAt:timestamp("last_test_at",{withTimezone:true}),updatedAt:timestamp("updated_at",{withTimezone:true}).notNull().defaultNow()
 },t=>[index("shop_push_devices_actor_idx").on(t.actorId)]);
 export const shopPushEvents=pgTable("shop_push_events",{eventKey:text("event_key").primaryKey(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow()});

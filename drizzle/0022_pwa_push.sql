@@ -3,6 +3,7 @@ CREATE TABLE shop_push_devices (
   endpoint text NOT NULL,
   actor_id text NOT NULL,
   orders boolean NOT NULL DEFAULT true,
+  stock boolean NOT NULL DEFAULT true,
   daily boolean NOT NULL DEFAULT true,
   last_test_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now()

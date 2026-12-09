@@ -19,7 +19,8 @@ export function pushConfig(env:NodeJS.ProcessEnv=process.env){
  if(pub.kty!=="EC"||pub.crv!=="P-256"||!pub.x||!pub.y)return null;
  const publicKey=Buffer.concat([Buffer.from([4]),Buffer.from(pub.x,"base64url"),Buffer.from(pub.y,"base64url")]).toString("base64url");
  const subject=env.PWA_VAPID_SUBJECT?.trim();
- if(!subject||!/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subject))return null;
+ if(!subject)return null;
+ const contact=new URL(subject);if(!["https:","mailto:"].includes(contact.protocol)||contact.username||contact.password||contact.hash||(contact.protocol==="mailto:"&&!/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subject)))return null;
  return {key,publicKey,subject};
  }catch{return null;}
 }
