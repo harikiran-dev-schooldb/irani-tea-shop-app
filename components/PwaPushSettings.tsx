@@ -9,7 +9,7 @@ export default function PwaPushSettings(){
  const request=useCallback(async(body?:object)=>{
   const token=await getToken();if(!token)throw Error("Sign in again.");
   const r=await fetch("/api/shop/push",{method:body?"POST":"GET",cache:"no-store",headers:{Authorization:"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
-  const data=await r.json();if(!r.ok)throw Error(data.error||"Notification request failed.");return data;
+  const data=await r.json() as Settings & {error?:string};if(!r.ok)throw Error(data.error||"Notification request failed.");return data;
  },[getToken]);
  useEffect(()=>{let live=true;async function load(){
   const canUse="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
